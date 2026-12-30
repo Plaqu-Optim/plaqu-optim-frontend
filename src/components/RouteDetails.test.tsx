@@ -1,0 +1,47 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import ResultsPage from '../pages/ResultsPage';
+import { RouteDetails } from './RouteDetails';
+
+function phases(card: HTMLElement) {
+  return within(card).getAllByRole('definition').map(item => item.textContent);
+}
+
+it('montre les trois charges, les lots et les opérations du plan de référence', () => {
+  render(<ResultsPage />);
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher l’exemple de référence' }));
+  const cards = screen.getAllByRole('article');
+  expect(cards.map(phases)).toEqual([['0', '0', '4'], ['4', '0', '3'], ['3', '0', '0']]);
+  const rows = within(cards[1]).getAllByRole('listitem');
+  expect(rows[0].textContent).toMatch(/Livraison.*Lot AX.*Catégorie X.*4 unités/);
+  expect(rows[1].textContent).toMatch(/Collecte.*Lot BY.*Catégorie Y.*3 unités/);
+  fireEvent.click(screen.getByRole('button', { name: 'Masquer l’exemple de référence' }));
+  expect(screen.queryByText('Lot AX')).toBeNull();
+});
+
+it('suit les identifiants de la tournée même si les transferts arrivent dans un autre ordre', () => {
+  render(<RouteDetails
+    route={[{ id: 'b1', hospitalId: 'B' }, 'C', { id: 'b2', hospitalId: 'B' }]}
+    transfers={[
+      { visitId: 'b2', action: 'pickup', loadAfter: 3 },
+      { visitId: 'b1', action: 'delivery', loadAfter: 0 },
+    ]}
+  />);
+  const cards = screen.getAllByRole('article');
+  expect(cards.map(card => within(card).getByRole('heading').textContent))
+    .toEqual(['Visite b1 · B', 'Visite b2 · B']);
+  expect(phases(cards[0])).toEqual(['—', '0', '0']);
+  expect(phases(cards[1])).toEqual(['—', '—', '3']);
+});
+
+it('distingue une tournée vide des données partielles sans injecter l’exemple', () => {
+  const { rerender } = render(<RouteDetails route={[]} transfers={[]} />);
+  expect(screen.getByText(/Aucune tournée/)).toBeTruthy();
+  expect(screen.queryByRole('article')).toBeNull();
+  rerender(<RouteDetails route={['O', 'A', 'O']} transfers={[
+    { hospital: 'A', action: 'Collecte', quantity: 1 },
+  ]} />);
+  expect(phases(screen.getByRole('article'))).toEqual(['—', '—', '—']);
+  expect(screen.getByText('Lot —')).toBeTruthy();
+  expect(screen.getByText('1 unité')).toBeTruthy();
+});
