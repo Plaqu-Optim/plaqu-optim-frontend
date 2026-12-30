@@ -4,7 +4,7 @@ main { max-width: 960px; margin: 48px auto; padding: 0 24px 48px; }
 header p { color: #526b7c; }
 h1 { font-size: 2.5rem; margin-bottom: 0; }
 h2, h3, h4 { margin-top: 0; color: #173247; }
-nav { display: flex; gap: 12px; margin: 28px 0; }
+nav { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0; }
 button { padding: 10px 18px; border: 1px solid #246d83; border-radius: 8px; color: #173247; background: white; cursor: pointer; font: inherit; }
 button:hover:not(:disabled) { background: #eaf2f6; }
 button:disabled { opacity: 0.6; cursor: not-allowed; }

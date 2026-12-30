@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { API_URL, ApiError, getHealth, optimizeScenario, submitOptimization } from '../api/client';
-import type { OptimizationResponse } from '../types/optimization';
+import type { OptimizationResponse, ScenarioRequest } from '../types/optimization';
 import type { ScenarioInput } from '../types/scenario';
 import ProjectScenarioEditor from '../features/workflow/ProjectScenarioEditor';
 import {
@@ -15,6 +15,7 @@ export interface ScenarioPageProps {
   scenarioText?: string;
   onScenarioTextChange?: (nextText: string) => void;
   onOptimizationSuccess?: (result: OptimizationResponse) => void;
+  onComparisonInput?: (input?: ScenarioInput | ScenarioRequest) => void;
   hasResult?: boolean;
 }
 
@@ -30,6 +31,7 @@ export default function ScenarioPage({
   scenarioText: controlledText,
   onScenarioTextChange,
   onOptimizationSuccess,
+  onComparisonInput,
   hasResult = false,
 }: ScenarioPageProps) {
   const [localText, setLocalText] = useState<string>('');
@@ -49,7 +51,10 @@ export default function ScenarioPage({
   // Verrou synchrone pour empêcher tout double envoi même sur deux clics rapprochés.
   const submitLockRef = useRef(false);
 
-  const liveValidation = scenarioText.trim() ? validateScenarioJson(scenarioText) : null;
+  const [projectInput, setProjectInput] = useState<ScenarioInput>();
+  const liveValidation = useMemo(() => scenarioText.trim() ? validateScenarioJson(scenarioText) : null, [scenarioText]);
+  const activeInput = editorMode === 'project' ? projectInput : liveValidation?.valid ? liveValidation.scenario : undefined;
+  useEffect(() => { onComparisonInput?.(activeInput); }, [activeInput, onComparisonInput]);
 
   function loadTemplate(template: unknown) {
     setScenarioText(JSON.stringify(template, null, 2));
@@ -197,7 +202,7 @@ export default function ScenarioPage({
           </div>
 
         <div hidden={editorMode !== 'project'} className="project-editor">
-          <ProjectScenarioEditor onScenarioReady={submitProjectScenario} />
+          <ProjectScenarioEditor onScenarioReady={submitProjectScenario} onValidatedChange={setProjectInput} />
         </div>
 
         <form onSubmit={handleSubmit} noValidate hidden={editorMode === 'project'}>
@@ -209,11 +214,11 @@ export default function ScenarioPage({
             />
           ) : (
             <div>
-              <label htmlFor="scenario-json" className="field-label">
-                Scénario JSON envoyé à <code>POST {API_URL}/optimize</code>
+              <label htmlFor="raw-scenario-json" className="field-label">
+                Scénario JSON envoyé à <code>POST {API_URL}/optimize</code> ou à <code>/compare</code>
               </label>
               <textarea
-                id="scenario-json"
+                id="raw-scenario-json"
                 className="code-input"
                 rows={14}
                 value={scenarioText}
