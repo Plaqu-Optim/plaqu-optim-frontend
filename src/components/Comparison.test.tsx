@@ -17,7 +17,9 @@ describe('F7 comparaison', () => {
     const visits = within(separated).getAllByRole('listitem');
     expect(visits.map(item => item.querySelector('small')?.textContent)).toEqual(['a1', 'b1', 'a2', 'b2', 'c1']);
     expect(screen.getByText('+16 points')).toBeTruthy();
-    expect(screen.getByText('+1 unités')).toBeTruthy();
+    expect(screen.getByText('+1 unité')).toBeTruthy();
+    const row = screen.getByRole('row', { name: /Déficit \(unités\)/ });
+    expect(within(row).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['0', '1', '+1 unité']);
     expect(screen.queryByRole('alert')).toBeNull();
   });
   it('gère des tournées vides et signale les écarts incohérents', () => {

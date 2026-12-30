@@ -16,8 +16,26 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   const mismatch = (Object.keys(computed) as (keyof typeof computed)[]).some(k => Math.abs(computed[k] - differences[k]) > 0.000001 * Math.max(1, Math.abs(computed[k]), Math.abs(differences[k])));
   return <section className="comparison-result">
     <h2>Comparaison des modes de visite</h2>
-    <p>Écarts : mode séparé moins mode combiné. Une valeur positive indique une augmentation.</p>
+    <p>Les écarts indiquent la variation en passant du mode combiné au mode séparé.</p>
     {mismatch && <p role="alert">Les écarts reçus ne correspondent pas aux valeurs des deux résultats.</p>}
+    <div className="table-scroll" role="region" aria-label="Synthèse des écarts" tabIndex={0}>
+      <table className="comparison-summary">
+        <thead><tr>
+          <th scope="col">Indicateur</th><th scope="col">Combiné</th>
+          <th scope="col">Séparé</th><th scope="col">Écart</th>
+        </tr></thead>
+        <tbody>{([
+          ['Distance (km)', combined.indicators.distanceKm, separated.indicators.distanceKm, differences.distanceKm, 'km'],
+          ['Visites', combined.route.length, separated.route.length, differences.visits, ''],
+          ['Coût (points)', combined.indicators.costBreakdown.total, separated.indicators.costBreakdown.total, differences.totalCost, 'points'],
+          ['Déficit (unités)', shortage(combined), shortage(separated), differences.shortageUnits, Math.abs(differences.shortageUnits) === 1 ? 'unité' : 'unités'],
+        ] as const).map(([label, first, second, delta, unit]) => <tr key={label}>
+          <th scope="row">{label}</th>
+          <td>{first.toLocaleString('fr-FR')}</td><td>{second.toLocaleString('fr-FR')}</td>
+          <td>{signed(delta)} {unit}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>
     <div className="comparison-grid">{([
       ['Visites combinées', combined], ['Visites séparées', separated],
     ] as const).map(([label, plan]) => <article key={label} aria-label={label}>
@@ -27,11 +45,5 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
         <RouteOrder label={`Tournée : ${label}`} stops={plan.route.map(v => ({ id: v.id, name: v.hospitalId }))} />}
       <ResultIndicators result={plan.indicators} />
     </article>)}</div>
-    <table><caption>Écarts reçus du backend</caption><thead><tr><th scope="col">Indicateur</th><th scope="col">Séparé − combiné</th></tr></thead><tbody>
-      <tr><th scope="row">Distance</th><td>{signed(differences.distanceKm)} km</td></tr>
-      <tr><th scope="row">Visites</th><td>{signed(differences.visits)}</td></tr>
-      <tr><th scope="row">Coût total</th><td>{signed(differences.totalCost)} points</td></tr>
-      <tr><th scope="row">Unités manquantes</th><td>{signed(differences.shortageUnits)} unités</td></tr>
-    </tbody></table>
   </section>;
 }
