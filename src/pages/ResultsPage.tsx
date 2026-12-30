@@ -1,3 +1,5 @@
+import { RouteDetails } from '../components/RouteDetails';
+import { referenceTransfers } from '../examples/referenceTransfers';
 import { useState } from 'react';
 import { CostConsistencyWarning, ResultIndicators } from '../components/ResultIndicators';
 import { referenceIndicators } from '../examples/referenceIndicators';
@@ -9,7 +11,7 @@ import {
   normalizeShortagesFromResponse,
 } from '../features/shortages/shortageUtils';
 import { REFERENCE_PLAN_BENCHMARK } from '../features/workflow/referenceScenarios';
-import { computeSharingSavings, groupTransfersByStop } from '../features/workflow/resultUtils';
+import { computeSharingSavings } from '../features/workflow/resultUtils';
 
 export interface ResultsPageProps {
   result?: OptimizationResponse | F5Indicators | null;
@@ -47,18 +49,6 @@ function isFiniteNumber(value: unknown): value is number {
 function getInitialGreedyCost(value: unknown): number | undefined {
   if (!value || typeof value !== 'object' || !('totalCost' in value)) return undefined;
   return isFiniteNumber(value.totalCost) ? value.totalCost : undefined;
-}
-
-function extractRouteStops(route: unknown[] | undefined): string[] {
-  if (!Array.isArray(route) || route.length === 0) return [];
-  return route.map((stop) => {
-    if (typeof stop === 'string') return stop;
-    if (stop && typeof stop === 'object') {
-      const record = stop as Record<string, unknown>;
-      return String(record.hospital ?? record.id ?? record.node ?? JSON.stringify(stop));
-    }
-    return String(stop);
-  });
 }
 
 function renderCostCards(cost: CostBreakdown | undefined, initialGreedy: unknown) {
@@ -173,6 +163,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
         </section>
         {showExample && <>
           <p className="notice">Exemple pédagogique du plan imposé A–B–C. Ce résultat ne provient pas d’un calcul API ; le temps affiché est une valeur illustrative nulle.</p>
+          <section><RouteDetails route={REFERENCE_PLAN_BENCHMARK.route} transfers={referenceTransfers} /></section>
           <ResultIndicators result={referenceIndicators} />
         </>}
         {!showExample && <ReferenceBenchmarkSection />}
@@ -182,8 +173,6 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
     );
   }
 
-  const routeStops = extractRouteStops(result.route);
-  const stopGroups = groupTransfersByStop(result.transfers);
   const shortageInfo = normalizeShortagesFromResponse(result);
   const globalDiagnostics = extractGlobalDiagnostics(result);
 
@@ -206,22 +195,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
             : ''}
         </p>
 
-        <h3>Ordre de visite (tournée retournée)</h3>
-        {routeStops.length === 0 ? (
-          <p className="muted">Aucune tournée retournée dans la réponse.</p>
-        ) : (
-          <ol className="route-steps" aria-label="Ordre des arrêts de la tournée">
-            {routeStops.map((stop, idx) => (
-              <li key={idx} className="route-step">
-                <span className="route-step-index">{idx + 1}</span>
-                <strong>{stop}</strong>
-                {idx < routeStops.length - 1 && (
-                  <span className="route-arrow" aria-hidden="true">→</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
+        <RouteDetails route={result.route} transfers={result.transfers} />
 
         <h3>Indicateurs d’optimisation et coûts</h3>
         {renderCostCards(result.costBreakdown, result.initialGreedy)}
@@ -233,51 +207,6 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
               ? result.expiredUnits
               : JSON.stringify(result.expiredUnits)}
           </p>
-        )}
-
-        <h3>Opérations et évolution de la charge par arrêt</h3>
-        {stopGroups.length === 0 ? (
-          <p className="muted">Aucun transfert retourné dans la réponse.</p>
-        ) : (
-          stopGroups.map((group, groupIdx) => (
-            <div key={`${group.stop}-${groupIdx}`} className="stop-card">
-              <div className="shortage-group-header">
-                <h4>Arrêt : {group.stop}</h4>
-                <span className="badge">
-                  Charge véhicule : {group.loadTrace}
-                </span>
-              </div>
-              <div className="table-scroll">
-                <table className="data-table compact-table">
-                  <caption>Opérations à l’arrêt {group.stop}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Opération</th>
-                      <th scope="col">Catégorie</th>
-                      <th scope="col" className="num">Quantité</th>
-                      <th scope="col" className="num">Charge avant → après</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.operations.map((op) => (
-                      <tr key={op.rawIndex}>
-                        <td>{op.action}</td>
-                        <td>{op.category}</td>
-                        <td className="num">{formatMaybeNumber(op.quantity)}</td>
-                        <td className="num">
-                          {op.loadBefore !== undefined && op.loadAfter !== undefined
-                            ? `${op.loadBefore} → ${op.loadAfter}`
-                            : op.vehicleLoad !== undefined
-                              ? String(op.vehicleLoad)
-                              : '—'}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ))
         )}
 
         <details className="raw-json" open>
