@@ -2,7 +2,9 @@ import type { ScenarioDemand, ScenarioLot, ScenarioRequest } from '../../types/o
 
 export interface StopOperationsGroup {
   stop: string;
+  visitId?: string;
   operations: Array<{
+    lotId?: string;
     action: string;
     category: string;
     quantity: number | undefined;
@@ -20,18 +22,21 @@ function asFiniteNumber(value: unknown): number | undefined {
 }
 
 /**
- * Regroupe les opérations consécutives par arrêt tout en préservant l'ordre retourné par l'API.
+ * Regroupe par visite identifiée, sinon par arrêt consécutif.
  * N'invente aucune charge véhicule si elle n'est pas fournie dans la réponse.
  */
 export function groupTransfersByStop(transfers: unknown): StopOperationsGroup[] {
   if (!Array.isArray(transfers) || transfers.length === 0) return [];
 
   const groups: StopOperationsGroup[] = [];
+  const visits = new Map<string, StopOperationsGroup>();
 
   transfers.forEach((rawStep, rawIndex) => {
     if (!rawStep || typeof rawStep !== 'object') return;
     const step = rawStep as Record<string, unknown>;
-    const stop =
+    const visitId = typeof step.visitId === 'string' ? step.visitId.trim() || undefined : undefined;
+    const lotId = typeof step.lotId === 'string' ? step.lotId.trim() || undefined : undefined;
+    const stop = (typeof step.hospitalId === 'string' && step.hospitalId.trim()) || (
       typeof step.hospital === 'string' && step.hospital.trim()
         ? step.hospital.trim()
         : typeof step.from === 'string' && typeof step.to === 'string'
@@ -40,7 +45,7 @@ export function groupTransfersByStop(transfers: unknown): StopOperationsGroup[] 
             ? step.from
             : typeof step.to === 'string'
               ? step.to
-              : '—';
+              : '—');
 
     const action =
       typeof step.action === 'string' && step.action.trim()
@@ -56,12 +61,17 @@ export function groupTransfersByStop(transfers: unknown): StopOperationsGroup[] 
     const vehicleLoad = asFiniteNumber(step.vehicleLoad);
 
     const lastGroup = groups[groups.length - 1];
-    const op = { action, category, quantity, loadBefore, loadAfter, vehicleLoad, rawIndex };
+    const op = { lotId, action, category, quantity, loadBefore, loadAfter, vehicleLoad, rawIndex };
 
-    if (lastGroup && lastGroup.stop === stop) {
-      lastGroup.operations.push(op);
+    const existing = visitId ? visits.get(visitId)
+      : lastGroup && !lastGroup.visitId && lastGroup.stop === stop ? lastGroup : undefined;
+    if (existing) {
+      if (existing.stop === '—') existing.stop = stop;
+      existing.operations.push(op);
     } else {
-      groups.push({ stop, operations: [op], loadTrace: '—' });
+      const group = { stop, visitId, operations: [op], loadTrace: '—' };
+      groups.push(group);
+      if (visitId) visits.set(visitId, group);
     }
   });
 
