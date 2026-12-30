@@ -13,6 +13,7 @@ import { computeSharingSavings, groupTransfersByStop } from '../features/workflo
 
 export interface ResultsPageProps {
   result?: OptimizationResponse | F5Indicators | null;
+  apiResult?: unknown;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -143,9 +144,16 @@ function ReferenceBenchmarkSection() {
   );
 }
 
-export default function ResultsPage({ result = null }: ResultsPageProps) {
+export default function ResultsPage({ result = null, apiResult }: ResultsPageProps) {
   const [showExample, setShowExample] = useState(false);
   if (isF5Indicators(result)) return <ResultIndicators result={result} />;
+  if (!result && apiResult !== undefined) {
+    return <section>
+      <h2>Réponse du calcul</h2>
+      <p>Résultat reçu depuis l’API.</p>
+      <pre className="api-result">{JSON.stringify(apiResult, null, 2)}</pre>
+    </section>;
+  }
   if (!result) {
     return (
       <div className="stack">
@@ -272,9 +280,9 @@ export default function ResultsPage({ result = null }: ResultsPageProps) {
           ))
         )}
 
-        <details className="raw-json">
+        <details className="raw-json" open>
           <summary>Voir la réponse JSON brute de l’API (vérification F6)</summary>
-          <pre>{JSON.stringify(result, null, 2)}</pre>
+          <pre className="api-result">{JSON.stringify(result, null, 2)}</pre>
         </details>
       </section>
 

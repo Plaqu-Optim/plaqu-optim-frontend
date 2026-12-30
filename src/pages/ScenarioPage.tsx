@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
-import { API_URL, ApiError, getHealth, submitOptimization } from '../api/client';
+import { API_URL, ApiError, getHealth, optimizeScenario, submitOptimization } from '../api/client';
 import type { OptimizationResponse } from '../types/optimization';
+import type { ScenarioInput } from '../types/scenario';
+import ProjectScenarioEditor from '../features/workflow/ProjectScenarioEditor';
 import {
   PROVISIONAL_ABC_SCENARIO_TEMPLATE,
   PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE,
@@ -22,7 +24,7 @@ type HealthState =
   | { status: 'ok'; message: string }
   | { status: 'error'; message: string };
 
-type EditorMode = 'form' | 'json';
+type EditorMode = 'project' | 'form' | 'json';
 
 export default function ScenarioPage({
   scenarioText: controlledText,
@@ -37,7 +39,7 @@ export default function ScenarioPage({
     else setLocalText(next);
   };
 
-  const [editorMode, setEditorMode] = useState<EditorMode>('form');
+  const [editorMode, setEditorMode] = useState<EditorMode>(() => scenarioText ? 'form' : 'project');
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -51,9 +53,15 @@ export default function ScenarioPage({
 
   function loadTemplate(template: unknown) {
     setScenarioText(JSON.stringify(template, null, 2));
+    setEditorMode('form');
     setValidationErrors([]);
     setApiError(null);
     setLastSuccessNote(null);
+  }
+
+  async function submitProjectScenario(scenario: ScenarioInput) {
+    const result = await optimizeScenario(scenario);
+    onOptimizationSuccess?.(result);
   }
 
   async function handleCheckHealth() {
@@ -158,8 +166,16 @@ export default function ScenarioPage({
           JSON détaillé (B2) n’est pas encore publié dans le dépôt backend.
         </p>
 
-        <form onSubmit={handleSubmit} noValidate>
           <div className="mode-switch" role="tablist" aria-label="Mode d’édition du scénario">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'project'}
+              className={editorMode === 'project' ? 'active' : ''}
+              onClick={() => setEditorMode('project')}
+            >
+              Éditeur du projet F2/F3
+            </button>
             <button
               type="button"
               role="tab"
@@ -180,6 +196,11 @@ export default function ScenarioPage({
             </button>
           </div>
 
+        <div hidden={editorMode !== 'project'} className="project-editor">
+          <ProjectScenarioEditor onScenarioReady={submitProjectScenario} />
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate hidden={editorMode === 'project'}>
           {editorMode === 'form' ? (
             <ScenarioConfigForm
               scenarioText={scenarioText}

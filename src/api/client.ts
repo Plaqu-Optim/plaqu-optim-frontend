@@ -1,4 +1,5 @@
 import type { OptimizationResponse, ScenarioRequest } from '../types/optimization';
+import type { ScenarioInput } from '../types/scenario';
 
 const rawApiUrl =
   typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
@@ -88,7 +89,7 @@ export async function getHealth(options: ApiCallOptions = {}): Promise<{ status:
  * Ne retourne jamais de résultat fictif en cas d'erreur ou d'indisponibilité.
  */
 export async function submitOptimization(
-  scenario: ScenarioRequest,
+  scenario: ScenarioRequest | ScenarioInput,
   options: ApiCallOptions = {},
 ): Promise<OptimizationResponse> {
   const baseUrl = (options.baseUrl ?? API_URL).replace(/\/$/, '');
@@ -135,4 +136,9 @@ export async function submitOptimization(
   }
 
   return data as OptimizationResponse;
+}
+
+/** Parcours F3 du projet, utilisant le même appel et la même gestion des erreurs. */
+export function optimizeScenario(scenario: ScenarioInput): Promise<OptimizationResponse> {
+  return submitOptimization(scenario);
 }

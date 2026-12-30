@@ -19,13 +19,14 @@ export default function App() {
       <button aria-pressed={page === 'scenario'} onClick={() => setPage('scenario')}>Scénario</button>
       <button aria-pressed={page === 'results'} onClick={() => setPage('results')}>Résultats</button>
     </nav>
-    {page === 'scenario'
-      ? <ScenarioPage
+    <div hidden={page !== 'scenario'}>
+      <ScenarioPage
           scenarioText={scenarioText}
           onScenarioTextChange={setScenarioText}
           onOptimizationSuccess={handleOptimizationSuccess}
           hasResult={result !== null}
         />
-      : <ResultsPage result={result} />}
+    </div>
+    {page === 'results' && <ResultsPage result={result} />}
   </main>;
 }

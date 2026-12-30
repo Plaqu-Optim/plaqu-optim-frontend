@@ -1,10 +1,31 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/App';
 import ResultsPage from '../src/pages/ResultsPage';
 import { ShortageTable } from '../src/features/shortages/ShortageTable';
 import { referenceIndicators } from '../src/examples/referenceIndicators';
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('Intégration F5 / F6 / F9', () => {
+  it('conserve le scénario F2/F3 lors de la navigation et l’envoie à l’API', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      route: ['O', 'A', 'O'], remainingShortages: [],
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<App />);
+    const date = screen.getByLabelText('Date du scénario');
+    fireEvent.change(date, { target: { value: '2026-12-03' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Résultats' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Scénario' }));
+    expect((screen.getByLabelText('Date du scénario') as HTMLInputElement).value).toBe('2026-12-03');
+    fireEvent.click(screen.getByRole('button', { name: 'Valider et calculer' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(options.body)).date).toBe('2026-12-03');
+    await waitFor(() => expect(screen.getByText('Ordre de visite (tournée retournée)')).toBeTruthy());
+  });
+
   it('conserve l’affichage des résultats F5 complets', () => {
     render(<ResultsPage result={{ ...referenceIndicators, initialGreedy: { totalCost: 0 } }} />);
     expect(screen.getByText('Indicateurs du résultat')).toBeTruthy();
