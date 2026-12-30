@@ -14,6 +14,8 @@ describe('F7 comparaison', () => {
     expect(within(combined).getByText('22 points')).toBeTruthy();
     expect(within(separated).getByText('38 points')).toBeTruthy();
     expect(within(separated).getByText(/5 visite/)).toBeTruthy();
+    const visits = within(separated).getAllByRole('listitem');
+    expect(visits.map(item => item.querySelector('small')?.textContent)).toEqual(['a1', 'b1', 'a2', 'b2', 'c1']);
     expect(screen.getByText('+16 points')).toBeTruthy();
     expect(screen.getByText('+1 unités')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
