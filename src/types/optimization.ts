@@ -33,6 +33,9 @@ export interface ScenarioRequest {
 }
 
 export interface TransferStep {
+  visitId?: string;
+  hospitalId?: string;
+  lotId?: string;
   hospital?: string;
   from?: string;
   to?: string;
