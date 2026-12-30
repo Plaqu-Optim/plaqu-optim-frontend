@@ -1,4 +1,6 @@
 .route-details { overflow-wrap: anywhere; }
+.route-details .route-step, .route-step a { min-width: 0; max-width: 100%; }
+.route-step .route-step-index { flex-shrink: 0; min-width: 22px; width: auto; padding-inline: 4px; }
 .route-step a {
   display: inline-flex;
   align-items: center;
@@ -37,6 +39,13 @@
 .visit-operations li + li { border-top: 1px solid #dce5eb; }
 .visit-operations strong:first-child { color: #175d70; }
 @media (max-width: 480px) {
+  .route-details .route-steps { padding: 6px; gap: 3px; justify-content: space-between; }
+  .route-details .route-step { gap: 3px; font-size: .875rem; }
+  .route-step a { min-height: 36px; }
+  .route-details .route-step-index { min-width: 18px; height: 18px; font-size: .72rem; }
+  .route-details .route-arrow { font-size: .75rem; }
+  .visit-operations li { grid-template-columns: 1fr 1fr; }
+  .visit-operations li > :last-child { grid-column: 1 / -1; color: #345568; }
   .visit-loads { grid-template-columns: 1fr; }
   .visit-loads div { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
   .visit-loads div + div { border-left: none; }
