@@ -1,0 +1,30 @@
+.route-details { overflow-wrap: anywhere; }
+.route-details h4 { margin: 0; }
+.route-details .stop-card { border-left: 4px solid #246d83; }
+.visit-loads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 12px 0;
+  text-align: center;
+  background: #eaf3f6;
+  border-radius: 8px;
+  padding: 10px 0;
+}
+.visit-loads div + div { border-left: 1px solid #c1d8df; }
+.visit-loads dt { font-size: .875rem; color: #345568; }
+.visit-loads dd { margin: 0; font-variant-numeric: tabular-nums; }
+.visit-operations { list-style: none; padding: 0; margin: 0; }
+.visit-operations li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
+  gap: 6px 12px;
+  padding: 10px 0;
+  font-size: .9rem;
+}
+.visit-operations li + li { border-top: 1px solid #dce5eb; }
+.visit-operations strong:first-child { color: #175d70; }
+@media (max-width: 480px) {
+  .visit-loads { grid-template-columns: 1fr; }
+  .visit-loads div { display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
+  .visit-loads div + div { border-left: none; }
+}
