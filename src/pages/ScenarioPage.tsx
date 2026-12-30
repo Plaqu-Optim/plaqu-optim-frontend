@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { referenceScenario } from '../examples/referenceScenario';
 import { validateScenario, type ScenarioInput } from '../types/scenario';
 
-export default function ScenarioPage({ onScenarioReady }: { onScenarioReady?: (scenario: ScenarioInput) => void }) {
+export default function ScenarioPage({ onScenarioReady }: { onScenarioReady: (scenario: ScenarioInput) => Promise<void> }) {
   const [json, setJson] = useState('');
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function loadExample() {
     setJson(JSON.stringify(referenceScenario, null, 2));
@@ -20,7 +21,7 @@ export default function ScenarioPage({ onScenarioReady }: { onScenarioReady?: (s
     setMessage(`Fichier « ${file.name} » importé. Valide le scénario avant de continuer.`);
   }
 
-  function validate() {
+  async function validateAndCalculate() {
     let parsed: unknown;
     try {
       parsed = JSON.parse(json);
@@ -35,8 +36,15 @@ export default function ScenarioPage({ onScenarioReady }: { onScenarioReady?: (s
       setMessage('Corrige les erreurs indiquées avant de continuer.');
       return;
     }
-    setMessage('Scénario valide et prêt à être envoyé.');
-    onScenarioReady?.(parsed as ScenarioInput);
+    setMessage('Scénario valide. Calcul en cours…');
+    setIsSubmitting(true);
+    try {
+      await onScenarioReady(parsed as ScenarioInput);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Le calcul a échoué.');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return <section>
@@ -50,7 +58,9 @@ export default function ScenarioPage({ onScenarioReady }: { onScenarioReady?: (s
     </div>
     <label className="json-label" htmlFor="scenario-json">Scénario JSON</label>
     <textarea id="scenario-json" spellCheck={false} value={json} onChange={(event) => { setJson(event.target.value); setErrors([]); setMessage(''); }} placeholder="Charge l’exemple ou colle ici un objet JSON de scénario." />
-    <button type="button" onClick={validate} disabled={!json.trim()}>Valider le scénario</button>
+    <button type="button" onClick={() => void validateAndCalculate()} disabled={!json.trim() || isSubmitting}>
+      {isSubmitting ? 'Calcul en cours…' : 'Valider et calculer'}
+    </button>
     {message && <p role="status" className={errors.length ? 'form-message error' : 'form-message'}>{message}</p>}
     {errors.length > 0 && <ul className="validation-errors" aria-label="Erreurs du scénario">{errors.map((error) => <li key={error}>{error}</li>)}</ul>}
   </section>;

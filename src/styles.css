@@ -25,3 +25,4 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .form-message { margin-top: 16px; color: #14633c; }
 .form-message.error, .validation-errors { color: #9a2b24; }
 .validation-errors { padding-left: 24px; }
+.api-result { overflow: auto; max-height: 65vh; padding: 16px; border-radius: 8px; background: #f4f7fa; font: 0.9rem/1.5 ui-monospace, Consolas, monospace; }
