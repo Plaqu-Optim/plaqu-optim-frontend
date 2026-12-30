@@ -1,176 +1,293 @@
-import { useState } from 'react';
-import { referenceScenario } from '../examples/referenceScenario';
-import { validateScenario, type ScenarioInput } from '../types/scenario';
+import { useRef, useState } from 'react';
+import { API_URL, ApiError, getHealth, optimizeScenario, submitOptimization } from '../api/client';
+import type { OptimizationResponse } from '../types/optimization';
+import type { ScenarioInput } from '../types/scenario';
+import ProjectScenarioEditor from '../features/workflow/ProjectScenarioEditor';
+import {
+  PROVISIONAL_ABC_SCENARIO_TEMPLATE,
+  PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE,
+  REFERENCE_PLAN_BENCHMARK,
+} from '../features/workflow/referenceScenarios';
+import { ScenarioConfigForm } from '../features/workflow/ScenarioConfigForm';
+import { validateScenarioJson } from '../features/workflow/validation';
 
-type LotInput = ScenarioInput['lots'][number];
-type DemandInput = ScenarioInput['demands'][number];
-type DistanceInput = ScenarioInput['distances'][number];
+export interface ScenarioPageProps {
+  scenarioText?: string;
+  onScenarioTextChange?: (nextText: string) => void;
+  onOptimizationSuccess?: (result: OptimizationResponse) => void;
+  hasResult?: boolean;
+}
 
-const cloneExample = (): ScenarioInput => structuredClone(referenceScenario);
-const pretty = (scenario: ScenarioInput) => JSON.stringify(scenario, null, 2);
+type HealthState =
+  | { status: 'idle' }
+  | { status: 'checking' }
+  | { status: 'ok'; message: string }
+  | { status: 'error'; message: string };
 
-export default function ScenarioPage({ onScenarioReady }: { onScenarioReady: (scenario: ScenarioInput) => Promise<void> }) {
-  const [scenario, setScenario] = useState<ScenarioInput>(cloneExample);
-  const [json, setJson] = useState(() => pretty(referenceScenario));
-  const [jsonDirty, setJsonDirty] = useState(false);
-  const [errors, setErrors] = useState<string[]>([]);
-  const [message, setMessage] = useState('Exemple A–B–C chargé. Modifie les champs ou importe un autre scénario.');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+type EditorMode = 'project' | 'form' | 'json';
 
-  function updateScenario(next: ScenarioInput, notice = '') {
-    setScenario(next);
-    setJson(pretty(next));
-    setJsonDirty(false);
-    setErrors([]);
-    setMessage(notice);
+export default function ScenarioPage({
+  scenarioText: controlledText,
+  onScenarioTextChange,
+  onOptimizationSuccess,
+  hasResult = false,
+}: ScenarioPageProps) {
+  const [localText, setLocalText] = useState<string>('');
+  const scenarioText = controlledText ?? localText;
+  const setScenarioText = (next: string) => {
+    if (onScenarioTextChange) onScenarioTextChange(next);
+    else setLocalText(next);
+  };
+
+  const [editorMode, setEditorMode] = useState<EditorMode>(() => scenarioText ? 'form' : 'project');
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [lastSuccessNote, setLastSuccessNote] = useState<string | null>(null);
+  const [health, setHealth] = useState<HealthState>({ status: 'idle' });
+
+  // Verrou synchrone pour empêcher tout double envoi même sur deux clics rapprochés.
+  const submitLockRef = useRef(false);
+
+  const liveValidation = scenarioText.trim() ? validateScenarioJson(scenarioText) : null;
+
+  function loadTemplate(template: unknown) {
+    setScenarioText(JSON.stringify(template, null, 2));
+    setEditorMode('form');
+    setValidationErrors([]);
+    setApiError(null);
+    setLastSuccessNote(null);
   }
 
-  function update<K extends keyof ScenarioInput>(key: K, value: ScenarioInput[K]) {
-    updateScenario({ ...scenario, [key]: value }, 'Modifications prêtes. Valide le scénario avant le calcul.');
+  async function submitProjectScenario(scenario: ScenarioInput) {
+    const result = await optimizeScenario(scenario);
+    onOptimizationSuccess?.(result);
   }
 
-  function loadExample() {
-    updateScenario(cloneExample(), 'Exemple A–B–C chargé.');
-  }
-
-  async function importFile(file?: File) {
-    if (!file) return;
-    setJson(await file.text());
-    setJsonDirty(true);
-    setErrors([]);
-    setMessage(`Fichier « ${file.name} » importé. Clique sur « Appliquer le JSON » pour charger ses champs.`);
-  }
-
-  function applyJson() {
-    let parsed: unknown;
+  async function handleCheckHealth() {
+    setHealth({ status: 'checking' });
     try {
-      parsed = JSON.parse(json);
-    } catch (error) {
-      setErrors([`JSON invalide : ${error instanceof Error ? error.message : 'syntaxe incorrecte'}`]);
-      setMessage('');
-      return;
+      const result = await getHealth();
+      setHealth({ status: 'ok', message: `Backend accessible (status : ${result.status}).` });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Erreur inconnue';
+      setHealth({ status: 'error', message });
     }
-    const issues = validateScenario(parsed);
-    setErrors(issues);
-    if (issues.length) {
-      setMessage('Corrige les erreurs JSON avant de charger les champs.');
-      return;
-    }
-    updateScenario(parsed as ScenarioInput, 'JSON valide et chargé dans le formulaire.');
   }
 
-  async function validateAndCalculate() {
-    if (jsonDirty) {
-      setErrors(['Applique d’abord les changements JSON au formulaire.']);
-      setMessage('');
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
+
+    setApiError(null);
+    setLastSuccessNote(null);
+
+    const validation = validateScenarioJson(scenarioText);
+    if (!validation.valid || !validation.scenario) {
+      setValidationErrors(validation.errors);
       return;
     }
-    const issues = validateScenario(scenario);
-    setErrors(issues);
-    if (issues.length) {
-      setMessage('Corrige les erreurs indiquées avant le calcul.');
-      return;
-    }
-    setMessage('Scénario valide. Calcul en cours…');
+
+    setValidationErrors([]);
+    submitLockRef.current = true;
     setIsSubmitting(true);
+
     try {
-      await onScenarioReady(scenario);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Le calcul a échoué.');
+      const result = await submitOptimization(validation.scenario);
+      setLastSuccessNote('Calcul reçu depuis le backend. Consultez l’onglet Résultats.');
+      onOptimizationSuccess?.(result);
+    } catch (err) {
+      // Les valeurs saisies dans scenarioText sont volontairement conservées en cas d'erreur.
+      if (err instanceof ApiError) {
+        setApiError(err.message);
+      } else {
+        setApiError(err instanceof Error ? err.message : 'Erreur inattendue lors du calcul.');
+      }
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   }
 
-  function updateLot(index: number, patch: Partial<LotInput>) {
-    update('lots', scenario.lots.map((lot, i) => i === index ? { ...lot, ...patch } : lot));
-  }
-  function updateDemand(index: number, patch: Partial<DemandInput>) {
-    update('demands', scenario.demands.map((demand, i) => i === index ? { ...demand, ...patch } : demand));
-  }
-  function updateDistance(index: number, patch: Partial<DistanceInput>) {
-    update('distances', scenario.distances.map((distance, i) => i === index ? { ...distance, ...patch } : distance));
-  }
+  const step1Class = health.status === 'ok' ? 'step-done' : health.status === 'error' ? 'step-error' : '';
+  const step2Class = liveValidation?.valid ? 'step-done' : liveValidation && !liveValidation.valid ? 'step-error' : '';
+  const step3Class = isSubmitting ? 'step-active' : apiError ? 'step-error' : hasResult ? 'step-done' : '';
+  const step4Class = hasResult ? 'step-done' : '';
 
-  return <section>
-    <h2>Scénario</h2>
-    <p>Charge l’exemple A–B–C, modifie les données du formulaire ou importe un scénario JSON complet.</p>
-    <div className="scenario-actions">
-      <button type="button" onClick={loadExample}>Charger l’exemple A–B–C</button>
-      <label className="file-button">Importer un fichier JSON
-        <input type="file" accept="application/json,.json" onChange={(event) => void importFile(event.target.files?.[0])} />
-      </label>
+  return (
+    <div className="stack">
+      <section aria-labelledby="scenario-heading">
+        <div className="panel-header">
+          <h2 id="scenario-heading">Scénario</h2>
+          <span className="muted">API cible : <code>{API_URL}</code></span>
+        </div>
+
+        <ol className="stepper" aria-label="Étapes du parcours de test F6">
+          <li className={step1Class}>1. Connexion /health</li>
+          <li className={step2Class}>2. Configuration &amp; validation</li>
+          <li className={step3Class}>3. Appel POST /optimize</li>
+          <li className={step4Class}>4. Résultats &amp; F9</li>
+        </ol>
+
+        <p className="muted">
+          Configurez un scénario par formulaire ou en JSON brut pour tester le parcours complet F6.
+          Les données saisies sont distinctes des résultats calculés par le backend.
+        </p>
+
+        <div className="toolbar">
+          <button type="button" onClick={handleCheckHealth} disabled={health.status === 'checking'}>
+            {health.status === 'checking' ? 'Vérification…' : 'Tester /health'}
+          </button>
+          <button
+            type="button"
+            onClick={() => loadTemplate(PROVISIONAL_ABC_SCENARIO_TEMPLATE)}
+            disabled={isSubmitting}
+          >
+            Charger scénario A → B → C (provisoire)
+          </button>
+          <button
+            type="button"
+            onClick={() => loadTemplate(PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE)}
+            disabled={isSubmitting}
+          >
+            Charger demande partielle (provisoire)
+          </button>
+        </div>
+
+        {health.status === 'ok' && (
+          <p className="notice notice-success" role="status">{health.message}</p>
+        )}
+        {health.status === 'error' && (
+          <p className="notice notice-error" role="alert">{health.message}</p>
+        )}
+
+        <p className="notice notice-info">
+          Les gabarits A → B → C et demande partielle sont <strong>provisoires</strong> : le contrat
+          JSON détaillé (B2) n’est pas encore publié dans le dépôt backend.
+        </p>
+
+          <div className="mode-switch" role="tablist" aria-label="Mode d’édition du scénario">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'project'}
+              className={editorMode === 'project' ? 'active' : ''}
+              onClick={() => setEditorMode('project')}
+            >
+              Éditeur du projet F2/F3
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'form'}
+              className={editorMode === 'form' ? 'active' : ''}
+              onClick={() => setEditorMode('form')}
+            >
+              Formulaire structuré
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorMode === 'json'}
+              className={editorMode === 'json' ? 'active' : ''}
+              onClick={() => setEditorMode('json')}
+            >
+              JSON brut
+            </button>
+          </div>
+
+        <div hidden={editorMode !== 'project'} className="project-editor">
+          <ProjectScenarioEditor onScenarioReady={submitProjectScenario} />
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate hidden={editorMode === 'project'}>
+          {editorMode === 'form' ? (
+            <ScenarioConfigForm
+              scenarioText={scenarioText}
+              onScenarioTextChange={setScenarioText}
+              disabled={isSubmitting}
+            />
+          ) : (
+            <div>
+              <label htmlFor="scenario-json" className="field-label">
+                Scénario JSON envoyé à <code>POST {API_URL}/optimize</code>
+              </label>
+              <textarea
+                id="scenario-json"
+                className="code-input"
+                rows={14}
+                value={scenarioText}
+                onChange={(e) => setScenarioText(e.target.value)}
+                placeholder='Cliquez sur "Charger scénario A → B → C (provisoire)" ou collez un scénario JSON valide…'
+                spellCheck={false}
+                aria-invalid={validationErrors.length > 0}
+              />
+            </div>
+          )}
+
+          {validationErrors.length > 0 && (
+            <div className="notice notice-error" role="alert">
+              <strong>Entrée invalide ou incomplète — calcul non envoyé :</strong>
+              <ul>
+                {validationErrors.map((err, idx) => (
+                  <li key={idx}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {apiError && (
+            <div className="notice notice-error" role="alert">
+              <strong>Erreur lors de l’appel API :</strong> {apiError}
+              <p className="small-note">Votre saisie a été conservée.</p>
+            </div>
+          )}
+
+          {lastSuccessNote && (
+            <p className="notice notice-success" role="status">{lastSuccessNote}</p>
+          )}
+
+          <div className="form-actions">
+            <button type="submit" className="primary" disabled={isSubmitting}>
+              {isSubmitting ? 'Calcul en cours…' : 'Lancer le calcul'}
+            </button>
+            <span className="muted small-note">
+              Aucun résultat fictif n’est affiché si l’API échoue.
+            </span>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="ref-scenario-heading" className="panel-subtle">
+        <h3 id="ref-scenario-heading">
+          Repère du scénario de référence A → B → C (non calculé)
+        </h3>
+        <p className="muted small-note">
+          Valeurs de référence issues de <code>docs/architecture.md</code>, conservées séparément
+          des résultats réels du moteur.
+        </p>
+        <ul className="benchmark-list">
+          <li>Tournée imposée : <strong>{REFERENCE_PLAN_BENCHMARK.route.join(' → ')}</strong></li>
+          <li>Capacité véhicule : <strong>{REFERENCE_PLAN_BENCHMARK.vehicleCapacity}</strong></li>
+          {REFERENCE_PLAN_BENCHMARK.operations.map((op) => (
+            <li key={op.hospital}>
+              Chez <strong>{op.hospital}</strong> : {op.description} (charge :{' '}
+              <strong>{op.loadTrace}</strong>)
+            </li>
+          ))}
+          <li>
+            Distance : <strong>{REFERENCE_PLAN_BENCHMARK.totalDistanceKm} km</strong>
+            {' · '}Coût :{' '}
+            <strong>
+              {REFERENCE_PLAN_BENCHMARK.travelCost} + {REFERENCE_PLAN_BENCHMARK.shortagePenalty} +{' '}
+              {REFERENCE_PLAN_BENCHMARK.expirationPenalty} = {REFERENCE_PLAN_BENCHMARK.totalCost}{' '}
+              pts
+            </strong>
+            {' · '}Sans partage :{' '}
+            <strong>{REFERENCE_PLAN_BENCHMARK.withoutSharingCost} pts</strong>
+          </li>
+        </ul>
+      </section>
     </div>
-
-    <div className="form-grid">
-      <label>Date du scénario<input type="date" value={scenario.date} onChange={(event) => update('date', event.target.value)} /></label>
-      <label>Identifiant du dépôt<input value={scenario.depot} onChange={(event) => update('depot', event.target.value)} /></label>
-      <label>Capacité du véhicule<input type="number" min="1" step="1" value={scenario.vehicleCapacity} onChange={(event) => update('vehicleCapacity', Number(event.target.value))} /></label>
-    </div>
-
-    <fieldset><legend>Hôpitaux</legend>
-      {scenario.hospitals.map((hospital, index) => <div className="editor-row" key={`hospital-${index}`}>
-        <label>Identifiant<input value={hospital.id} onChange={(event) => update('hospitals', scenario.hospitals.map((item, i) => i === index ? { ...item, id: event.target.value } : item))} /></label>
-        <label>Nom (facultatif)<input value={hospital.name ?? ''} onChange={(event) => update('hospitals', scenario.hospitals.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} /></label>
-        <button type="button" className="remove-row" aria-label={`Supprimer hôpital ${hospital.id}`} onClick={() => update('hospitals', scenario.hospitals.filter((_, i) => i !== index))}>Supprimer</button>
-      </div>)}
-      <button type="button" onClick={() => update('hospitals', [...scenario.hospitals, { id: `H${scenario.hospitals.length + 1}` }])}>Ajouter un hôpital</button>
-    </fieldset>
-
-    <fieldset><legend>Lots disponibles</legend>
-      {scenario.lots.map((lot, index) => <div className="editor-row" key={`lot-${index}`}>
-        <label>ID du lot<input value={lot.id} onChange={(event) => updateLot(index, { id: event.target.value })} /></label>
-        <label>Hôpital<input value={lot.hospitalId} onChange={(event) => updateLot(index, { hospitalId: event.target.value })} /></label>
-        <label>Catégorie<input value={lot.category} onChange={(event) => updateLot(index, { category: event.target.value })} /></label>
-        <label>Quantité<input type="number" min="0" step="1" value={lot.quantity} onChange={(event) => updateLot(index, { quantity: Number(event.target.value) })} /></label>
-        <label>Expiration<input type="date" value={lot.expiresOn} onChange={(event) => updateLot(index, { expiresOn: event.target.value })} /></label>
-        <button type="button" className="remove-row" aria-label={`Supprimer lot ${lot.id}`} onClick={() => update('lots', scenario.lots.filter((_, i) => i !== index))}>Supprimer</button>
-      </div>)}
-      <button type="button" onClick={() => update('lots', [...scenario.lots, { id: `lot-${scenario.lots.length + 1}`, hospitalId: '', category: '', quantity: 0, expiresOn: scenario.date }])}>Ajouter un lot</button>
-    </fieldset>
-
-    <fieldset><legend>Demandes</legend>
-      {scenario.demands.map((demand, index) => <div className="editor-row" key={`demand-${index}`}>
-        <label>Hôpital<input value={demand.hospitalId} onChange={(event) => updateDemand(index, { hospitalId: event.target.value })} /></label>
-        <label>Catégorie<input value={demand.category} onChange={(event) => updateDemand(index, { category: event.target.value })} /></label>
-        <label>Quantité<input type="number" min="0" step="1" value={demand.quantity} onChange={(event) => updateDemand(index, { quantity: Number(event.target.value) })} /></label>
-        <button type="button" className="remove-row" aria-label={`Supprimer demande ${demand.hospitalId} ${demand.category}`} onClick={() => update('demands', scenario.demands.filter((_, i) => i !== index))}>Supprimer</button>
-      </div>)}
-      <button type="button" onClick={() => update('demands', [...scenario.demands, { hospitalId: '', category: '', quantity: 0 }])}>Ajouter une demande</button>
-    </fieldset>
-
-    <fieldset><legend>Distances autorisées (km)</legend>
-      {scenario.distances.map((distance, index) => <div className="editor-row" key={`distance-${index}`}>
-        <label>Départ<input value={distance.origin} onChange={(event) => updateDistance(index, { origin: event.target.value })} /></label>
-        <label>Arrivée<input value={distance.destination} onChange={(event) => updateDistance(index, { destination: event.target.value })} /></label>
-        <label>Distance<input type="number" min="0" step="0.1" value={distance.km} onChange={(event) => updateDistance(index, { km: Number(event.target.value) })} /></label>
-        <button type="button" className="remove-row" aria-label={`Supprimer distance ${distance.origin} vers ${distance.destination}`} onClick={() => update('distances', scenario.distances.filter((_, i) => i !== index))}>Supprimer</button>
-      </div>)}
-      <button type="button" onClick={() => update('distances', [...scenario.distances, { origin: scenario.depot, destination: '', km: 0 }])}>Ajouter une distance</button>
-    </fieldset>
-
-    <fieldset><legend>Paramètres du calcul</legend>
-      <div className="form-grid">
-        <label>Coût par km<input type="number" min="0" step="0.1" value={scenario.costParameters.perKm} onChange={(event) => update('costParameters', { ...scenario.costParameters, perKm: Number(event.target.value) })} /></label>
-        <label>Pénalité par unité manquante<input type="number" min="0" step="0.1" value={scenario.costParameters.perShortage} onChange={(event) => update('costParameters', { ...scenario.costParameters, perShortage: Number(event.target.value) })} /></label>
-        <label>Pénalité par unité périmée<input type="number" min="0" step="0.1" value={scenario.costParameters.perExpired} onChange={(event) => update('costParameters', { ...scenario.costParameters, perExpired: Number(event.target.value) })} /></label>
-        <label>Itérations max.<input type="number" min="1" step="1" value={scenario.searchParameters.maxIterations} onChange={(event) => update('searchParameters', { ...scenario.searchParameters, maxIterations: Number(event.target.value) })} /></label>
-        <label>Itérations sans amélioration<input type="number" min="1" step="1" value={scenario.searchParameters.maxWithoutImprovement} onChange={(event) => update('searchParameters', { ...scenario.searchParameters, maxWithoutImprovement: Number(event.target.value) })} /></label>
-        <label>Durée tabou<input type="number" min="1" step="1" value={scenario.searchParameters.tabuTenure} onChange={(event) => update('searchParameters', { ...scenario.searchParameters, tabuTenure: Number(event.target.value) })} /></label>
-      </div>
-    </fieldset>
-
-    <details className="json-details">
-      <summary>Importer ou modifier le JSON complet</summary>
-      <label className="json-label" htmlFor="scenario-json">Scénario JSON</label>
-      <textarea id="scenario-json" spellCheck={false} value={json} onChange={(event) => { setJson(event.target.value); setJsonDirty(true); setErrors([]); setMessage('JSON modifié. Applique-le au formulaire avant le calcul.'); }} />
-      <button type="button" onClick={applyJson} disabled={!json.trim() || isSubmitting}>Appliquer le JSON</button>
-    </details>
-
-    <button type="button" onClick={() => void validateAndCalculate()} disabled={isSubmitting}>
-      {isSubmitting ? 'Calcul en cours…' : 'Valider et calculer'}
-    </button>
-    {message && <p role="status" className={errors.length ? 'form-message error' : 'form-message'}>{message}</p>}
-    {errors.length > 0 && <ul className="validation-errors" aria-label="Erreurs du scénario">{errors.map((error) => <li key={error}>{error}</li>)}</ul>}
-  </section>;
+  );
 }

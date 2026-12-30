@@ -20,7 +20,7 @@ npm.cmd run build
 
 `src/api` contient le client HTTP ; `src/types` accueillera les types du contrat commun ; `src/pages` contient les écrans ; `src/components` accueillera les composants métier.
 
-Voir [l'architecture et la répartition](docs/architecture.md).
+Voir [l'architecture et la répartition](docs/architecture.md) et [le guide de lancement, test et démonstration (F6 & F9)](docs/demo-and-testing.md).
 
 ## F5 disponible
 
