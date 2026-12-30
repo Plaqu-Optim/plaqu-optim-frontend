@@ -27,6 +27,7 @@ export function validateScenario(value: unknown): string[] {
     return raw.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item));
   };
   const hospitals = array('hospitals');
+  if (hospitals.length === 0) errors.push('Ajoute au moins un hôpital au scénario.');
   const hospitalIds = hospitals.map((item) => item.id);
   if (hospitals.some((item) => typeof item.id !== 'string' || !item.id.trim())) errors.push('Chaque hôpital doit avoir un id non vide.');
   if (new Set(hospitalIds).size !== hospitalIds.length) errors.push('Les identifiants des hôpitaux doivent être uniques.');
@@ -45,8 +46,17 @@ export function validateScenario(value: unknown): string[] {
   const distances = array('distances');
   const nodes = [...hospitalIds, data.depot];
   if (distances.some((item) => typeof item.origin !== 'string' || typeof item.destination !== 'string' || !nodes.includes(item.origin) || !nodes.includes(item.destination) || !Number.isFinite(item.km) || Number(item.km) < 0)) errors.push('Chaque distance doit relier deux arrêts déclarés et être un nombre positif ou nul.');
-  for (const key of ['costParameters', 'searchParameters']) {
-    if (!data[key] || typeof data[key] !== 'object' || Array.isArray(data[key])) errors.push(`${key} doit être un objet.`);
+  const costs = data.costParameters;
+  if (!costs || typeof costs !== 'object' || Array.isArray(costs)) errors.push('costParameters doit être un objet.');
+  else {
+    const values = costs as Record<string, unknown>;
+    for (const key of ['perKm', 'perShortage', 'perExpired']) if (!Number.isFinite(values[key]) || Number(values[key]) < 0) errors.push(`costParameters.${key} doit être un nombre positif ou nul.`);
+  }
+  const search = data.searchParameters;
+  if (!search || typeof search !== 'object' || Array.isArray(search)) errors.push('searchParameters doit être un objet.');
+  else {
+    const values = search as Record<string, unknown>;
+    for (const key of ['maxIterations', 'maxWithoutImprovement', 'tabuTenure']) if (!Number.isInteger(values[key]) || Number(values[key]) < 1) errors.push(`searchParameters.${key} doit être un entier strictement positif.`);
   }
   return errors;
 }
