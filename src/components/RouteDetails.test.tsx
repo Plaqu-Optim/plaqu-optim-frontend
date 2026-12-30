@@ -3,6 +3,14 @@ import { expect, it } from 'vitest';
 import ResultsPage from '../pages/ResultsPage';
 import { RouteDetails } from './RouteDetails';
 
+it('conserve la position dans la tournée quand des arrêts sont sans données', () => {
+  render(<RouteDetails route={['O', 'A', 'B', 'C', 'O']} transfers={[
+    { hospital: 'C', action: 'Livraison' }, { hospital: 'B', action: 'Collecte' },
+  ]} />);
+  expect(screen.getAllByRole('article').map(card => within(card).getByRole('heading').textContent))
+    .toEqual(['Visite 3 · B', 'Visite 4 · C']);
+});
+
 function phases(card: HTMLElement) {
   return within(card).getAllByRole('definition').map(item => item.textContent);
 }

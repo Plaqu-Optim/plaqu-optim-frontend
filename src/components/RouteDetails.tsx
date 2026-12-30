@@ -34,23 +34,36 @@ interface RouteProps {
   transfers?: TransferStep[];
 }
 
+function uniquePositions(keys: (string | undefined)[]) {
+  const positions = new Map<string, number>();
+  keys.forEach((key, i) => {
+    if (key && key !== '—') positions.set(key, positions.has(key) ? -1 : i);
+  });
+  return positions;
+}
+
 function orderedGroups(stops: ReturnType<typeof readStop>[], transfers: TransferStep[] | undefined) {
   const groups = groupTransfersByStop(transfers);
-  const byId = new Map(stops.filter(stop => stop.id).map(stop => [stop.id, stop]));
-  // Sans identifiant partagé, conserver l’ordre reçu pour les passages répétés.
-  for (const group of groups) {
-    const stop = byId.get(group.visitId);
-    if (stop && group.stop === '—') group.stop = stop.name;
-    if (!group.visitId) {
-      const matches = stops.filter(s => s.name === group.stop);
-      if (matches.length === 1) group.visitId = matches[0].id;
+  const byId = uniquePositions(stops.map(s => s.id));
+  const byName = uniquePositions(stops.map(s => s.name));
+  const operations = uniquePositions(groups.map(g => g.stop));
+  // Un nom seul ne suffit pas pour rattacher deux passages au même hôpital.
+  const visits = groups.map(group => {
+    let index = group.visitId ? byId.get(group.visitId) ?? -1 : -1;
+    if (index < 0 && (operations.get(group.stop) ?? -1) >= 0) {
+      const candidate = byName.get(group.stop) ?? -1;
+      if (!group.visitId || !stops[candidate]?.id) index = candidate;
     }
-  }
-  if (groups.every(group => group.visitId && byId.has(group.visitId))) {
-    const order = new Map(stops.map((stop, i) => [stop.id, i]));
-    groups.sort((a, b) => order.get(a.visitId)! - order.get(b.visitId)!);
-  }
-  return groups;
+    const stop = stops[index];
+    return {
+      ...group,
+      index,
+      stop: group.stop === '—' && stop ? stop.name : group.stop,
+      visitId: group.visitId ?? stop?.id,
+    };
+  });
+  if (visits.every(v => v.index >= 0)) visits.sort((a, b) => a.index - b.index);
+  return visits;
 }
 
 export function RouteDetails({ route, transfers }: RouteProps) {
@@ -73,7 +86,7 @@ export function RouteDetails({ route, transfers }: RouteProps) {
     <h3>Opérations et évolution de la charge par arrêt</h3>
     {groups.length === 0 && <p className="muted">Aucun transfert retourné dans la réponse.</p>}
     {groups.map((group, index) => {
-      const label = group.visitId ?? String(index + 1);
+      const label = group.visitId ?? String((group.index >= 0 ? group.index : index) + 1);
       const values = loads(group);
       return <article className="stop-card" key={index}>
         <div className="panel-header">
