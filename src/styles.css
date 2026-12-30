@@ -163,3 +163,9 @@ input:focus-visible { outline: 3px solid #1a98b5; outline-offset: 2px; }
   .scenario-actions, .file-button { max-width: 100%; }
   .file-button { flex-wrap: wrap; }
 }
+
+.comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.comparison-grid article { min-width: 0; } .comparison-grid section { padding: 16px; }
+.comparison-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 750px) { .comparison-grid { grid-template-columns: 1fr; } }
