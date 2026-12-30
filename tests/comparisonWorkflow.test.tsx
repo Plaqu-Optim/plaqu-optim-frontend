@@ -6,6 +6,17 @@ import { PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE } from '../src/features/workflow/
 
 afterEach(() => vi.unstubAllGlobals());
 
+it.each([422, 502, 503])('affiche l’erreur B7 %i sans substituer de maquette', async status => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ status, ok: false }));
+  render(<App />);
+  fireEvent.click(button('Comparer'));
+  fireEvent.click(button('Afficher la maquette de comparaison'));
+  fireEvent.click(button('Comparer via l’API'));
+  expect((await screen.findByRole('alert')).textContent).toContain(String(status));
+  expect(screen.queryByText('+16 points')).toBeNull();
+  expect(button('Comparer via l’API').disabled).toBe(false);
+});
+
 function button(name: string) {
   return screen.getByRole('button', { name }) as HTMLButtonElement;
 }
