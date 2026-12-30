@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { groupTransfersByStop, type StopOperationsGroup } from '../features/workflow/resultUtils';
 import type { TransferStep } from '../types/optimization';
 import './RouteDetails.css';
@@ -67,30 +68,38 @@ function orderedGroups(stops: ReturnType<typeof readStop>[], transfers: Transfer
 }
 
 export function RouteDetails({ route, transfers }: RouteProps) {
+  const prefix = useId();
   const stops = Array.isArray(route) ? route.map(readStop) : [];
   const groups = orderedGroups(stops, transfers);
+  const targets = new Map(groups.map((group, i) => [group.index, prefix + '-visit-' + i]));
 
   return <div className="route-details">
     <h3>Ordre de visite (tournée retournée)</h3>
     {stops.length === 0 ? <p className="muted">Aucune tournée retournée dans la réponse.</p> :
       <ol className="route-steps" aria-label="Ordre des arrêts de la tournée">
-        {stops.map((stop, index) => (
-          <li key={index} className="route-step">
+        {stops.map((stop, index) => {
+          const target = targets.get(index);
+          const content = <>
             <span className="route-step-index">{index + 1}</span>
             <strong>{stop.name}</strong>
             {stop.id && <small>{stop.id}</small>}
+          </>;
+          return (
+          <li key={index} className="route-step">
+            {target ? <a href={'#' + target} aria-label={`Voir l’arrêt ${index + 1} · ${stop.name}`}>{content}</a> : content}
             {index < stops.length - 1 && <span className="route-arrow" aria-hidden="true">→</span>}
           </li>
-        ))}
+        );})}
       </ol>}
     <h3>Opérations et évolution de la charge par arrêt</h3>
     {groups.length === 0 && <p className="muted">Aucun transfert retourné dans la réponse.</p>}
     {groups.map((group, index) => {
       const label = group.visitId ?? String((group.index >= 0 ? group.index : index) + 1);
       const values = loads(group);
-      return <article className="stop-card" key={index}>
+      const id = prefix + '-visit-' + index;
+      return <article className="stop-card" key={index} id={id} tabIndex={-1} aria-labelledby={id + '-title'}>
         <div className="panel-header">
-          <h4>Visite {label} · {group.stop}</h4>
+          <h4 id={id + '-title'}>Visite {label} · {group.stop}</h4>
           <span className="badge">Charge véhicule : {group.loadTrace}</span>
         </div>
         <dl className="visit-loads">

@@ -19,12 +19,19 @@ it('montre les trois charges, les lots et les opérations du plan de référence
   render(<ResultsPage />);
   fireEvent.click(screen.getByRole('button', { name: 'Afficher l’exemple de référence' }));
   const cards = screen.getAllByRole('article');
+  const link = screen.getByRole('link', { name: 'Voir l’arrêt 3 · B' });
+  expect(link.getAttribute('href')).toBe('#' + screen.getByRole('article', { name: 'Visite vB · B' }).id);
   expect(cards.map(phases)).toEqual([['0', '0', '4'], ['4', '0', '3'], ['3', '0', '0']]);
   const rows = within(cards[1]).getAllByRole('listitem');
   expect(rows[0].textContent).toMatch(/Livraison.*Lot AX.*Catégorie X.*4 unités/);
   expect(rows[1].textContent).toMatch(/Collecte.*Lot BY.*Catégorie Y.*3 unités/);
   fireEvent.click(screen.getByRole('button', { name: 'Masquer l’exemple de référence' }));
   expect(screen.queryByText('Lot AX')).toBeNull();
+});
+
+it('ne propose pas de lien ambigu pour les visites répétées sans identifiant', () => {
+  render(<RouteDetails route={['O', 'B', 'C', 'B', 'O']} transfers={[{ hospital: 'B' }]} />);
+  expect(screen.queryByRole('link')).toBeNull();
 });
 
 it('suit les identifiants de la tournée même si les transferts arrivent dans un autre ordre', () => {

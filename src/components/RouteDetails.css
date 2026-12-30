@@ -1,4 +1,17 @@
 .route-details { overflow-wrap: anywhere; }
+.route-step a {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  color: #175d70;
+  text-underline-offset: 3px;
+}
+.route-step a:hover .route-step-index { background: #246d83; }
+.route-step a:focus-visible, .route-details .stop-card:focus {
+  outline: 3px solid #246d83;
+  outline-offset: 3px;
+}
+.route-details .stop-card { scroll-margin-block: 18px; }
 .route-details h4 { margin: 0; }
 .route-details .stop-card { border-left: 4px solid #246d83; }
 .visit-loads {
