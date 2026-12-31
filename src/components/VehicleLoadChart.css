@@ -1,0 +1,20 @@
+.vehicle-load-chart { margin: 18px 0; padding: 16px; min-width: 0; border: 1px solid #dce5eb; border-radius: 10px; background: #fbfdfe; }
+.vehicle-load-header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vehicle-load-header h3 { margin-bottom: 0; }
+.vehicle-load-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 12px 0 8px; color: #365063; font-size: .85rem; }
+.vehicle-load-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.vehicle-load-key, .vehicle-capacity-key { display: inline-block; width: 22px; border-top: 3px solid #246d83; }
+.vehicle-capacity-key { border-top: 2px dashed #a65c13; }
+.vehicle-load-scroll { max-width: 100%; overflow-x: auto; outline-offset: 2px; }
+.vehicle-load-scroll:focus-visible { outline: 3px solid #1a98b5; }
+.vehicle-load-scroll svg { display: block; max-width: none; min-height: 300px; }
+.vehicle-load-grid { stroke: #dce5eb; stroke-width: 1; }
+.vehicle-load-divider { stroke: #b9c9d4; stroke-width: 1; stroke-dasharray: 2 4; }
+.vehicle-capacity-line { stroke: #a65c13; stroke-width: 2; stroke-dasharray: 7 5; }
+.vehicle-load-path { stroke: #246d83; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.vehicle-load-point { fill: #246d83; stroke: #fff; stroke-width: 1.5; }
+.vehicle-load-overflow { fill: #a62325; }
+.vehicle-load-axis-label { font-size: 12px; fill: #526b7c; }
+.vehicle-load-visit-label { font-size: 13px; font-weight: 650; fill: #173247; }
+.vehicle-load-value { font-size: 13px; font-weight: 700; fill: #173247; }
+@media (max-width: 600px) { .vehicle-load-chart { padding: 12px; } }
