@@ -53,6 +53,15 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
           <summary>Opérations et charges · {label}</summary>
           <RouteDetails showOrder={false} route={plan.route.map(v => ({ ...v, visitId: v.id }))} />
         </details>}
+      {plan.missingTransfers && plan.missingTransfers.length > 0 &&
+        <div className="notice notice-info">
+          <strong>Livraisons en moins par rapport à l’autre mode</strong>
+          <ul>{plan.missingTransfers.map(({ lotId, destination, quantity }) =>
+            <li key={JSON.stringify([lotId, destination])}>
+              Lot {lotId} vers {destination} · {quantity} {quantity === 1 ? 'unité' : 'unités'}
+            </li>)}</ul>
+          <small>Un autre lot peut couvrir le même besoin. Le déficit tient compte de tous les lots.</small>
+        </div>}
       <ResultIndicators result={plan.indicators} />
     </article>)}</div>
   </section>;

@@ -36,6 +36,10 @@ function plan(value: unknown): boolean {
   if (!object(value) || !Array.isArray(value.route) || !object(value.indicators)) return false;
   if (!value.route.every(visit)) return false;
   if (new Set(value.route.map(v => v.id)).size !== value.route.length) return false;
+  const missing = value.missingTransfers;
+  if (missing !== undefined && (!Array.isArray(missing) || !missing.every(item =>
+    object(item) && identifier(item.lotId) && identifier(item.destination)
+    && units(item.quantity) && item.quantity > 0))) return false;
   const i = value.indicators;
   if (!positive(i.distanceKm) || !positive(i.runtimeMs) || !units(i.expiredUnits) || !object(i.costBreakdown)) return false;
   if (!['transport', 'shortage', 'expiration', 'total'].every(k => positive((i.costBreakdown as Record<string, unknown>)[k]))) return false;

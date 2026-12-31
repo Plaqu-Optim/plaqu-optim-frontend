@@ -12,6 +12,18 @@ const pickup = {
 };
 
 describe('F7 comparaison', () => {
+  it('affiche les écarts par lot uniquement dans le panneau concerné', () => {
+    const missing = { lotId: 'AX', destination: 'B', quantity: 4 };
+    const result = { ...referenceComparison, separated: { ...referenceComparison.separated, missingTransfers: [missing] } };
+    expect(isComparisonResponse(result)).toBe(true);
+    render(<ComparisonResult result={result} />);
+    const panel = screen.getByRole('article', { name: 'Visites séparées' });
+    expect(within(panel).getByText('Lot AX vers B · 4 unités')).toBeTruthy();
+    expect(screen.getAllByText(/Livraisons en moins/)).toHaveLength(1);
+    expect(isComparisonResponse({ ...result, separated: {
+      ...result.separated, missingTransfers: [{ ...missing, quantity: -2 }],
+    } })).toBe(false);
+  });
   it('distingue les opérations de deux passages à B dans le seul mode détaillé', () => {
     const delivery = {
       id: 'b1', hospitalId: 'B', loadOnArrival: 4, loadAfterDelivery: 0, loadAfterCollection: 0,

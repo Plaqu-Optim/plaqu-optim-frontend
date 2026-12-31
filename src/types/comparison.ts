@@ -17,7 +17,11 @@ export type ComparisonVisit = VisitSummary | (VisitSummary & {
   loadAfterCollection: number;
   operations: ComparisonOperation[];
 });
-export interface ComparisonPlan { route: ComparisonVisit[]; indicators: ResultIndicators }
+export interface ComparisonPlan {
+  route: ComparisonVisit[];
+  indicators: ResultIndicators;
+  missingTransfers?: { lotId: string; destination: string; quantity: number }[];
+}
 export interface ComparisonResponse {
   method?: 'greedy';
   convention: 'separated-minus-combined';
