@@ -15,8 +15,8 @@ export interface ScenarioPageProps {
   scenarioText?: string;
   onScenarioTextChange?: (nextText: string) => void;
   onOptimizationSuccess?: (result: OptimizationResponse) => void;
-  onComparisonInput?: (input?: ScenarioInput | ScenarioRequest) => void;
   hasResult?: boolean;
+  onComparisonInput?: (input?: ScenarioInput | ScenarioRequest) => void;
 }
 
 type HealthState =

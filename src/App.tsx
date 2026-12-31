@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { ComparisonSection } from './components/ComparisonSection';
 import ScenarioPage from './pages/ScenarioPage';
 import ResultsPage from './pages/ResultsPage';
-import { ComparisonSection } from './components/ComparisonSection';
+import type { OptimizationResponse, ScenarioRequest } from './types/optimization';
 import type { ScenarioInput } from './types/scenario';
-import type { ScenarioRequest } from './types/optimization';
-import type { OptimizationResponse } from './types/optimization';
 
 export default function App() {
   const [page, setPage] = useState<'scenario' | 'results' | 'compare'>('scenario');
@@ -24,6 +23,7 @@ export default function App() {
       <button aria-pressed={page === 'results'} onClick={() => setPage('results')}>Résultats</button>
       <button aria-pressed={page === 'compare'} onClick={() => setPage('compare')}>Comparer</button>
     </nav>
+    {page === 'compare' && <div className="stack"><ComparisonSection scenario={comparisonInput} /></div>}
     <div hidden={page !== 'scenario'}>
       <ScenarioPage
           scenarioText={scenarioText}
@@ -34,6 +34,5 @@ export default function App() {
         />
     </div>
     {page === 'results' && <ResultsPage result={result} />}
-    {page === 'compare' && <div className="stack"><ComparisonSection scenario={comparisonInput} /></div>}
   </main>;
 }
