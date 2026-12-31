@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { VehicleLoadChart } from '../components/VehicleLoadChart';
+import { REFERENCE_LOAD_ROUTE, readCapacity } from '../components/vehicleLoadSeries';
 import { CostConsistencyWarning, ResultIndicators } from '../components/ResultIndicators';
 import { referenceIndicators } from '../examples/referenceIndicators';
 import type { CostBreakdown, OptimizationResponse } from '../types/optimization';
@@ -14,6 +16,8 @@ import { computeSharingSavings, groupTransfersByStop } from '../features/workflo
 export interface ResultsPageProps {
   result?: OptimizationResponse | F5Indicators | null;
   apiResult?: unknown;
+  vehicleCapacity?: number;
+  depot?: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -144,7 +148,7 @@ function ReferenceBenchmarkSection() {
   );
 }
 
-export default function ResultsPage({ result = null, apiResult }: ResultsPageProps) {
+export default function ResultsPage({ result = null, apiResult, vehicleCapacity, depot }: ResultsPageProps) {
   const [showExample, setShowExample] = useState(false);
   if (isF5Indicators(result)) return <ResultIndicators result={result} />;
   if (!result && apiResult !== undefined) {
@@ -174,6 +178,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
         {showExample && <>
           <p className="notice">Exemple pédagogique du plan imposé A–B–C. Ce résultat ne provient pas d’un calcul API ; le temps affiché est une valeur illustrative nulle.</p>
           <ResultIndicators result={referenceIndicators} />
+          <section><VehicleLoadChart route={REFERENCE_LOAD_ROUTE} capacity={REFERENCE_PLAN_BENCHMARK.vehicleCapacity} /></section>
         </>}
         {!showExample && <ReferenceBenchmarkSection />}
 
@@ -223,7 +228,14 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
           </ol>
         )}
 
-        <h3>Indicateurs d’optimisation et coûts</h3>
+        <VehicleLoadChart
+          route={result.route}
+          transfers={result.transfers}
+          capacity={readCapacity(vehicleCapacity) ?? readCapacity(result.vehicleCapacity)}
+          depot={depot ?? (typeof result.depot === 'string' ? result.depot : undefined)}
+        />
+
+        <h3>Indicateurs d'optimisation et coûts</h3>
         {renderCostCards(result.costBreakdown, result.initialGreedy)}
 
         {result.expiredUnits !== undefined && (

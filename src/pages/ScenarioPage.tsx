@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { API_URL, ApiError, getHealth, optimizeScenario, submitOptimization } from '../api/client';
-import type { OptimizationResponse } from '../types/optimization';
+import type { OptimizationResponse, ScenarioRequest } from '../types/optimization';
 import type { ScenarioInput } from '../types/scenario';
 import ProjectScenarioEditor from '../features/workflow/ProjectScenarioEditor';
 import {
@@ -14,7 +14,7 @@ import { validateScenarioJson } from '../features/workflow/validation';
 export interface ScenarioPageProps {
   scenarioText?: string;
   onScenarioTextChange?: (nextText: string) => void;
-  onOptimizationSuccess?: (result: OptimizationResponse) => void;
+  onOptimizationSuccess?: (result: OptimizationResponse, scenario: ScenarioInput | ScenarioRequest) => void;
   hasResult?: boolean;
 }
 
@@ -61,7 +61,7 @@ export default function ScenarioPage({
 
   async function submitProjectScenario(scenario: ScenarioInput) {
     const result = await optimizeScenario(scenario);
-    onOptimizationSuccess?.(result);
+    onOptimizationSuccess?.(result, scenario);
   }
 
   async function handleCheckHealth() {
@@ -95,7 +95,7 @@ export default function ScenarioPage({
     try {
       const result = await submitOptimization(validation.scenario);
       setLastSuccessNote('Calcul reçu depuis le backend. Consultez l’onglet Résultats.');
-      onOptimizationSuccess?.(result);
+      onOptimizationSuccess?.(result, validation.scenario);
     } catch (err) {
       // Les valeurs saisies dans scenarioText sont volontairement conservées en cas d'erreur.
       if (err instanceof ApiError) {
