@@ -4,6 +4,7 @@ import type { ResultIndicators } from './results';
 export interface ComparisonVisit { id: string; hospitalId: string }
 export interface ComparisonPlan { route: ComparisonVisit[]; indicators: ResultIndicators }
 export interface ComparisonResponse {
+  method?: 'greedy';
   convention: 'separated-minus-combined';
   combined: ComparisonPlan;
   separated: ComparisonPlan;

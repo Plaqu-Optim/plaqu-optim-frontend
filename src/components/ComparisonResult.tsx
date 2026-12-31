@@ -16,6 +16,10 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   const mismatch = (Object.keys(computed) as (keyof typeof computed)[]).some(k => Math.abs(computed[k] - differences[k]) > 0.000001 * Math.max(1, Math.abs(computed[k]), Math.abs(differences[k])));
   return <section className="comparison-result">
     <h2>Comparaison des modes de visite</h2>
+    {result.method === 'greedy' && <p className="notice notice-info">
+      Recherche gloutonne avec le même budget pour les deux modes. Une tournée vide signifie
+      qu’aucune amélioration n’a été trouvée dans ce budget. L’optimalité reste à vérifier.
+    </p>}
     <p>Les écarts indiquent la variation en passant du mode combiné au mode séparé.</p>
     {mismatch && <p role="alert">Les écarts reçus ne correspondent pas aux valeurs des deux résultats.</p>}
     <div className="table-scroll" role="region" aria-label="Synthèse des écarts" tabIndex={0}>
