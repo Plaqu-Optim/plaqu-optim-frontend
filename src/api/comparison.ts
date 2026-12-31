@@ -32,7 +32,7 @@ function visit(v: unknown): boolean {
   return afterDelivery === v.loadAfterDelivery && load === v.loadAfterCollection;
 }
 
-function plan(value: unknown): boolean {
+function plan(value: unknown, method: unknown): boolean {
   if (!object(value) || !Array.isArray(value.route) || !object(value.indicators)) return false;
   if (!value.route.every(visit)) return false;
   if (new Set(value.route.map(v => v.id)).size !== value.route.length) return false;
@@ -40,6 +40,11 @@ function plan(value: unknown): boolean {
   if (missing !== undefined && (!Array.isArray(missing) || !missing.every(item =>
     object(item) && identifier(item.lotId) && identifier(item.destination)
     && units(item.quantity) && item.quantity > 0))) return false;
+  const stats = value.search;
+  if (method === 'tabu' && (!stats || !value.indicators.initialGreedy)) return false;
+  if (stats !== undefined && (!object(stats) || !units(stats.greedyAttempts)
+    || !units(stats.iterations) || !units(stats.improvements) || stats.improvements > stats.iterations
+    || !['max_iterations', 'max_without_improvement', 'no_admissible_neighbor'].some(k => k === stats.stopReason))) return false;
   const i = value.indicators;
   if (!positive(i.distanceKm) || !positive(i.runtimeMs) || !units(i.expiredUnits) || !object(i.costBreakdown)) return false;
   if (!['transport', 'shortage', 'expiration', 'total'].every(k => positive((i.costBreakdown as Record<string, unknown>)[k]))) return false;
@@ -49,7 +54,8 @@ function plan(value: unknown): boolean {
 }
 
 export function isComparisonResponse(value: unknown): value is ComparisonResponse {
-  if (!object(value) || value.convention !== 'separated-minus-combined' || !plan(value.combined) || !plan(value.separated) || !object(value.differences)) return false;
+  if (!object(value) || value.convention !== 'separated-minus-combined' || !plan(value.combined, value.method) || !plan(value.separated, value.method) || !object(value.differences)) return false;
+  if (value.method !== undefined && value.method !== 'tabu' && value.method !== 'greedy') return false;
   return ['distanceKm', 'visits', 'totalCost', 'shortageUnits'].every(k => finite((value.differences as Record<string, unknown>)[k]));
 }
 

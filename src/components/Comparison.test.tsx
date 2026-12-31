@@ -12,6 +12,24 @@ const pickup = {
 };
 
 describe('F7 comparaison', () => {
+  it('présente le gain et les arrêts indépendants des deux recherches tabou', () => {
+    const search = { greedyAttempts: 1, iterations: 1, improvements: 1, stopReason: 'max_iterations' };
+    const { combined, separated } = referenceComparison;
+    const result = {
+      ...referenceComparison, method: 'tabu',
+      combined: { ...combined, search, indicators: { ...combined.indicators, initialGreedy: { totalCost: 46 } } },
+      separated: { ...separated, indicators: { ...separated.indicators, initialGreedy: { totalCost: 38 } },
+        search: { ...search, iterations: 0, improvements: 0, stopReason: 'no_admissible_neighbor' } },
+    };
+    if (!isComparisonResponse(result)) throw new Error('Comparaison invalide');
+    render(<ComparisonResult result={result} />);
+    expect(screen.getByText('Gain sur le glouton de 24 points')).toBeTruthy();
+    expect(screen.getByText('Coût initial conservé')).toBeTruthy();
+    expect(screen.getByText('1 itération · Limite d’itérations atteinte')).toBeTruthy();
+    expect(screen.getByText('0 itérations · Aucun voisin admissible')).toBeTruthy();
+    expect(isComparisonResponse({ ...result, combined })).toBe(false);
+    expect(isComparisonResponse({ ...result, combined: { ...result.combined, search: { ...search, stopReason: 'invalid' } } })).toBe(false);
+  });
   it('affiche les écarts par lot uniquement dans le panneau concerné', () => {
     const missing = { lotId: 'AX', destination: 'B', quantity: 4 };
     const result = { ...referenceComparison, separated: { ...referenceComparison.separated, missingTransfers: [missing] } };
