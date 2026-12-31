@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { visitMeasurements, visitOperations } from '../features/workflow/visitOperations';
 import { groupTransfersByStop, type StopOperationsGroup } from '../features/workflow/resultUtils';
 import type { TransferStep } from '../types/optimization';
 import './RouteDetails.css';
@@ -70,7 +71,7 @@ function orderedGroups(stops: ReturnType<typeof readStop>[], transfers: Transfer
 export function RouteDetails({ route, transfers }: RouteProps) {
   const prefix = useId();
   const stops = Array.isArray(route) ? route.map(readStop) : [];
-  const groups = orderedGroups(stops, transfers);
+  const groups = orderedGroups(stops, visitOperations(Array.isArray(route) ? route : [], transfers));
   const targets = new Map(groups.map((group, i) => [group.index, prefix + '-visit-' + i]));
 
   return <div className="route-details">
@@ -95,7 +96,8 @@ export function RouteDetails({ route, transfers }: RouteProps) {
     {groups.length === 0 && <p className="muted">Aucun transfert retourné dans la réponse.</p>}
     {groups.map((group, index) => {
       const label = group.visitId ?? String((group.index >= 0 ? group.index : index) + 1);
-      const values = loads(group);
+      const measured = visitMeasurements(route?.[group.index]);
+      const values = loads(group).map((value, i) => measured[i] ?? value);
       const id = prefix + '-visit-' + index;
       return <article className="stop-card" key={index} id={id} tabIndex={-1} aria-labelledby={id + '-title'}>
         <div className="panel-header">

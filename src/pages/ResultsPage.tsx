@@ -173,16 +173,26 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
     );
   }
 
+  const b2 = typeof result.mode === 'string' && isRecord(result.costBreakdown) &&
+    isFiniteNumber(result.costBreakdown.total) && isFiniteNumber(result.distanceKm);
+  const costs = b2 ? {
+    totalDistanceKm: result.distanceKm,
+    travelCost: result.costBreakdown?.transport,
+    shortagePenalty: result.costBreakdown?.shortage,
+    expirationPenalty: result.costBreakdown?.expiration,
+    totalCost: result.costBreakdown?.total,
+  } : result.costBreakdown;
   const shortageInfo = normalizeShortagesFromResponse(result);
   const globalDiagnostics = extractGlobalDiagnostics(result);
+  const isExample = result.isExample || result.mode === 'reference';
 
   return (
     <div className="stack">
       <section aria-labelledby="results-heading">
         <div className="panel-header">
           <h2 id="results-heading">Résultats</h2>
-          <span className={result.isExample ? 'badge badge-warning' : 'badge badge-success'}>
-            {result.isExample
+          <span className={isExample ? 'badge badge-warning' : 'badge badge-success'}>
+            {isExample
               ? 'Exemple de développement (non issu du moteur)'
               : 'Réponse réelle de l’API'}
           </span>
@@ -198,7 +208,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
         <RouteDetails route={result.route} transfers={result.transfers} />
 
         <h3>Indicateurs d’optimisation et coûts</h3>
-        {renderCostCards(result.costBreakdown, result.initialGreedy)}
+        {renderCostCards(costs, result.initialGreedy)}
 
         {result.expiredUnits !== undefined && (
           <p className="small-note">
