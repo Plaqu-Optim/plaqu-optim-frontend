@@ -1,5 +1,6 @@
 import type { ComparisonPlan, ComparisonResponse } from '../types/comparison';
 import { ResultIndicators } from './ResultIndicators';
+import { RouteDetails } from './RouteDetails';
 import { RouteOrder } from './RouteOrder';
 
 const signed = (value: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value);
@@ -47,6 +48,11 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
       <p>{plan.route.length} {plan.route.length === 1 ? 'visite' : 'visites'} · Déficit de {shortage(plan)} {shortage(plan) === 1 ? 'unité' : 'unités'}</p>
       {plan.route.length === 0 ? <p>Tournée vide.</p> :
         <RouteOrder label={`Tournée : ${label}`} stops={plan.route.map(v => ({ id: v.id, name: v.hospitalId }))} />}
+      {plan.route.length > 0 && plan.route.every(v => 'operations' in v) &&
+        <details className="comparison-operations">
+          <summary>Opérations et charges · {label}</summary>
+          <RouteDetails showOrder={false} route={plan.route.map(v => ({ ...v, visitId: v.id }))} />
+        </details>}
       <ResultIndicators result={plan.indicators} />
     </article>)}</div>
   </section>;

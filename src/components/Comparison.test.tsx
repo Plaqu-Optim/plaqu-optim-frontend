@@ -12,6 +12,27 @@ const pickup = {
 };
 
 describe('F7 comparaison', () => {
+  it('distingue les opérations de deux passages à B dans le seul mode détaillé', () => {
+    const delivery = {
+      id: 'b1', hospitalId: 'B', loadOnArrival: 4, loadAfterDelivery: 0, loadAfterCollection: 0,
+      operations: [{ transferId: 't1', type: 'delivery', lotId: 'AX', category: 'X', quantity: 4, loadAfter: 0 }],
+    };
+    const detour = {
+      ...pickup, id: 'd1', hospitalId: 'D', loadOnArrival: 0, loadAfterDelivery: 0, loadAfterCollection: 1,
+      operations: [{ ...pickup.operations[0], transferId: 't3', lotId: 'DX', category: 'X', quantity: 1, loadAfter: 1 }],
+    };
+    const result = { ...referenceComparison, separated: { ...referenceComparison.separated, route: [delivery, detour, pickup] } };
+    if (!isComparisonResponse(result)) throw new Error('Comparaison invalide');
+    render(<ComparisonResult result={result} />);
+    fireEvent.click(screen.getByText(/Opérations et charges · Visites séparées/));
+    expect(screen.queryByText(/Opérations et charges · Visites combinées/)).toBeNull();
+    const first = screen.getByRole('article', { name: 'Visite b1 · B' });
+    const second = screen.getByRole('article', { name: 'Visite b2 · B' });
+    expect(within(first).getByText('Lot AX')).toBeTruthy();
+    expect(within(first).queryByText('Lot BY')).toBeNull();
+    expect(within(second).getByText('Lot BY')).toBeTruthy();
+    expect(within(second).getByText('Charge : 1 → 4')).toBeTruthy();
+  });
   it('refuse les mesures incomplètes ou incohérentes sans rejeter les visites compactes', () => {
     const valid = (visit: unknown) => isComparisonResponse({
       ...referenceComparison, separated: { ...referenceComparison.separated, route: [visit] },
