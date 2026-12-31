@@ -22,6 +22,9 @@ it('montre les trois charges, les lots et les opérations du plan de référence
   const link = screen.getByRole('link', { name: 'Voir l’arrêt 3 · B' });
   expect(link.getAttribute('href')).toBe('#' + screen.getByRole('article', { name: 'Visite vB · B' }).id);
   expect(cards.map(phases)).toEqual([['0', '0', '4'], ['4', '0', '3'], ['3', '0', '0']]);
+  expect(within(cards[0]).getByText('Collecte seule')).toBeTruthy();
+  expect(within(cards[1]).getByText('Livraison et collecte')).toBeTruthy();
+  expect(within(cards[2]).getByText('Livraison seule')).toBeTruthy();
   const rows = within(cards[1]).getAllByRole('listitem');
   expect(rows[0].textContent).toMatch(/Livraison.*Lot AX.*Catégorie X.*4 unités/);
   expect(rows[1].textContent).toMatch(/Collecte.*Lot BY.*Catégorie Y.*3 unités/);
@@ -32,6 +35,7 @@ it('montre les trois charges, les lots et les opérations du plan de référence
 it('ne propose pas de lien ambigu pour les visites répétées sans identifiant', () => {
   render(<RouteDetails route={['O', 'B', 'C', 'B', 'O']} transfers={[{ hospital: 'B' }]} />);
   expect(screen.queryByRole('link')).toBeNull();
+  expect(screen.getByText('Opérations partiellement renseignées')).toBeTruthy();
 });
 
 it('suit les identifiants de la tournée même si les transferts arrivent dans un autre ordre', () => {
