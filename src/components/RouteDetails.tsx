@@ -16,6 +16,14 @@ function readStop(stop: unknown) {
   };
 }
 
+function visitKind({ operations }: StopOperationsGroup) {
+  const deliveries = operations.filter(op => /^(livraison|dépôt|delivery|dropoff)$/i.test(op.action)).length;
+  const pickups = operations.filter(op => /^(collecte|pickup)$/i.test(op.action)).length;
+  if (deliveries + pickups !== operations.length) return 'Opérations partiellement renseignées';
+  if (deliveries && pickups) return 'Livraison et collecte';
+  return deliveries ? 'Livraison seule' : 'Collecte seule';
+}
+
 function loads({ operations }: StopOperationsGroup) {
   const first = operations[0];
   const last = operations[operations.length - 1];
@@ -104,6 +112,7 @@ export function RouteDetails({ route, transfers }: RouteProps) {
           <h4 id={id + '-title'}>Visite {label} · {group.stop}</h4>
           <span className="badge">Charge véhicule : {group.loadTrace}</span>
         </div>
+        <strong>{visitKind(group)}</strong>
         <dl className="visit-loads">
           {['Arrivée', 'Après livraison', 'Départ'].map((phase, i) =>
             <div key={phase}><dt>{phase}</dt><dd>{values[i] ?? '—'}</dd></div>)}
