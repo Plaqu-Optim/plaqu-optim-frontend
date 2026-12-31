@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { referenceComparison } from '../src/examples/referenceComparison';
-import { PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE } from '../src/features/workflow/referenceScenarios';
+import { referenceScenario } from '../src/examples/referenceScenario';
+import { comparisonInput } from '../src/features/workflow/comparisonInput';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -43,13 +44,23 @@ it('utilise le gabarit actif et désactive la comparaison si le JSON devient inv
   fireEvent.click(button('Comparer'));
   fireEvent.click(button('Comparer via l’API'));
   expect(await screen.findByText('+16 points')).toBeTruthy();
-  expect(JSON.parse(request.mock.calls[0][1].body)).toEqual(PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE);
+  const sent = JSON.parse(request.mock.calls[0][1].body);
+  expect(sent.hospitals[0]).toEqual({ id: 'A' });
+  expect(sent.lots[0].expiresOn).toBe('2026-01-17');
+  expect(sent.vehicleCapacity).toBe(2);
+  expect(sent.distances).toHaveLength(12);
+  expect(sent.costParameters.perShortage).toBe(10);
   fireEvent.click(button('Scénario'));
   fireEvent.click(screen.getByRole('tab', { name: 'JSON brut' }));
   fireEvent.change(screen.getByRole('textbox', { name: /Scénario JSON envoyé/ }), { target: { value: '{' } });
   fireEvent.click(button('Comparer'));
   expect(button('Comparer via l’API').disabled).toBe(true);
   expect(screen.queryByText('+16 points')).toBeNull();
+});
+
+it('conserve le format B2 et ses liaisons interdites', () => {
+  const input = { ...referenceScenario, forbiddenLinks: [{ origin: 'B', destination: 'O' }] };
+  expect(comparisonInput(JSON.stringify(input))).toEqual(input);
 });
 
 it('ne compare pas une ancienne version du formulaire quand le JSON est en attente', () => {

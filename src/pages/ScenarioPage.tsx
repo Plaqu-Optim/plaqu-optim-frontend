@@ -10,6 +10,7 @@ import {
 } from '../features/workflow/referenceScenarios';
 import { ScenarioConfigForm } from '../features/workflow/ScenarioConfigForm';
 import { validateScenarioJson } from '../features/workflow/validation';
+import { comparisonInput } from '../features/workflow/comparisonInput';
 
 export interface ScenarioPageProps {
   scenarioText?: string;
@@ -53,7 +54,8 @@ export default function ScenarioPage({
 
   const [projectInput, setProjectInput] = useState<ScenarioInput>();
   const liveValidation = useMemo(() => scenarioText.trim() ? validateScenarioJson(scenarioText) : null, [scenarioText]);
-  const activeInput = editorMode === 'project' ? projectInput : liveValidation?.valid ? liveValidation.scenario : undefined;
+  const activeInput = useMemo(() => editorMode === 'project' ? projectInput : comparisonInput(scenarioText),
+    [editorMode, projectInput, scenarioText]);
   useEffect(() => { onComparisonInput?.(activeInput); }, [activeInput, onComparisonInput]);
 
   function loadTemplate(template: unknown) {
