@@ -51,6 +51,10 @@ export interface TransferStep {
 }
 
 export interface CostBreakdown {
+  transport?: number;
+  shortage?: number;
+  expiration?: number;
+  total?: number;
   travelCost?: number;
   distanceCost?: number;
   shortagePenalty?: number;
@@ -85,9 +89,10 @@ export interface ShortageEntry {
 }
 
 export interface OptimizationResponse {
+  distanceKm?: number;
   route?: unknown[];
   transfers?: TransferStep[];
-  remainingShortages?: ShortageEntry[];
+  remainingShortages?: (ShortageEntry | { hospitalId: string; category: string; quantity: number })[];
   expiredUnits?: unknown;
   costBreakdown?: CostBreakdown;
   runtimeMs?: number;
