@@ -305,9 +305,10 @@ export function normalizeShortagesFromResponse(payload: unknown): {
     }
     const item = entry as Record<string, unknown>;
     shortages.push({
-      hospital: typeof item.hospital === 'string' ? item.hospital : '',
+      hospital: typeof item.hospital === 'string' ? item.hospital :
+        typeof item.hospitalId === 'string' ? item.hospitalId : '',
       category: typeof item.category === 'string' ? item.category : '',
-      remaining: item.remaining as number,
+      remaining: (item.remaining ?? item.quantity) as number,
       delivered: item.delivered as number | undefined,
       initialShortage: item.initialShortage as number | undefined,
       initialDemand: item.initialDemand as number | undefined,
