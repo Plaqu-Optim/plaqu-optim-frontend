@@ -6,6 +6,24 @@ import { RouteOrder } from './RouteOrder';
 const signed = (value: number) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, signDisplay: 'exceptZero' }).format(value);
 const shortage = (plan: ComparisonPlan) => plan.indicators.remainingShortages.reduce((sum, item) => sum + item.quantity, 0);
 
+const reasons = {
+  max_iterations: 'Limite d’itérations atteinte',
+  max_without_improvement: 'Limite sans amélioration atteinte',
+  no_admissible_neighbor: 'Aucun voisin admissible',
+};
+
+function SearchSummary({ plan }: { plan: ComparisonPlan }) {
+  const stats = plan.search;
+  const initial = plan.indicators.initialGreedy;
+  if (!stats || !initial) return null;
+  const saved = initial.totalCost - plan.indicators.costBreakdown.total;
+  return <div className="notice notice-info">
+    <strong>{saved === 0 ? 'Coût initial conservé' :
+      `Gain sur le glouton de ${saved.toLocaleString('fr-FR')} ${saved === 1 ? 'point' : 'points'}`}</strong>
+    <p>{stats.iterations} {stats.iterations === 1 ? 'itération' : 'itérations'} · {reasons[stats.stopReason]}</p>
+  </div>;
+}
+
 export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   const { combined, separated, differences } = result;
   const computed = {
@@ -17,6 +35,10 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   const mismatch = (Object.keys(computed) as (keyof typeof computed)[]).some(k => Math.abs(computed[k] - differences[k]) > 0.000001 * Math.max(1, Math.abs(computed[k]), Math.abs(differences[k])));
   return <section className="comparison-result">
     <h2>Comparaison des modes de visite</h2>
+    {result.method === 'tabu' && <p className="notice notice-info">
+      Recherche tabou avec les mêmes limites pour les deux modes. Chaque mode part de sa propre
+      tournée gloutonne et conserve le meilleur coût trouvé. L’optimalité n’est pas garantie.
+    </p>}
     {result.method === 'greedy' && <p className="notice notice-info">
       Recherche gloutonne avec le même budget pour les deux modes. Une tournée vide signifie
       qu’aucune amélioration n’a été trouvée dans ce budget. L’optimalité reste à vérifier.
@@ -62,6 +84,7 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
             </li>)}</ul>
           <small>Un autre lot peut couvrir le même besoin. Le déficit tient compte de tous les lots.</small>
         </div>}
+      {result.method === 'tabu' && <SearchSummary plan={plan} />}
       <ResultIndicators result={plan.indicators} />
     </article>)}</div>
   </section>;
