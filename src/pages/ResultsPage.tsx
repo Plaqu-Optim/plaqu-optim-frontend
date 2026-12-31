@@ -173,15 +173,8 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
     );
   }
 
-  const b2 = typeof result.mode === 'string' && isRecord(result.costBreakdown) &&
-    isFiniteNumber(result.costBreakdown.total) && isFiniteNumber(result.distanceKm);
-  const costs = b2 ? {
-    totalDistanceKm: result.distanceKm,
-    travelCost: result.costBreakdown?.transport,
-    shortagePenalty: result.costBreakdown?.shortage,
-    expirationPenalty: result.costBreakdown?.expiration,
-    totalCost: result.costBreakdown?.total,
-  } : result.costBreakdown;
+  const rawResult = result;
+  result = displayResult(rawResult);
   const shortageInfo = normalizeShortagesFromResponse(result);
   const globalDiagnostics = extractGlobalDiagnostics(result);
   const isExample = result.isExample || result.mode === 'reference';
@@ -208,7 +201,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
         <RouteDetails route={result.route} transfers={result.transfers} />
 
         <h3>Indicateurs d’optimisation et coûts</h3>
-        {renderCostCards(costs, result.initialGreedy)}
+        {renderCostCards(result.costBreakdown, result.initialGreedy)}
 
         {result.expiredUnits !== undefined && (
           <p className="small-note">
@@ -221,7 +214,7 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
 
         <details className="raw-json" open>
           <summary>Voir la réponse JSON brute de l’API (vérification F6)</summary>
-          <pre className="api-result">{JSON.stringify(result, null, 2)}</pre>
+          <pre className="api-result">{JSON.stringify(rawResult, null, 2)}</pre>
         </details>
       </section>
 
@@ -234,4 +227,26 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
 
     </div>
   );
+}
+
+/** Traduire les mesures B2 pour F4, F5 et F8 sans modifier le JSON reçu. */
+function displayResult(input: OptimizationResponse): OptimizationResponse {
+  const cost = input.costBreakdown;
+  if (typeof input.mode !== 'string' || !cost || !isFiniteNumber(cost.total)) return input;
+  return {
+    ...input,
+    route: Array.isArray(input.route) ? input.route.map(stop => isRecord(stop) ? {
+      ...stop,
+      loadArrival: stop.loadOnArrival ?? stop.loadArrival,
+      loadDeparture: stop.loadAfterCollection ?? stop.loadDeparture,
+    } : stop) : input.route,
+    costBreakdown: {
+      ...cost,
+      totalDistanceKm: input.distanceKm,
+      travelCost: cost.transport,
+      shortagePenalty: cost.shortage,
+      expirationPenalty: cost.expiration,
+      totalCost: cost.total,
+    },
+  };
 }
