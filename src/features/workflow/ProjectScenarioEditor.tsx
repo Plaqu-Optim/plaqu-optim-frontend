@@ -128,29 +128,30 @@ export default function ProjectScenarioEditor({ onScenarioReady, onValidatedChan
       {scenario.lots.map((lot, index) => <div className="editor-row" key={`lot-${index}`}>
         <label>ID du lot<input value={lot.id} onChange={(event) => updateLot(index, { id: event.target.value })} /></label>
         <label>Hôpital<input value={lot.hospitalId} onChange={(event) => updateLot(index, { hospitalId: event.target.value })} /></label>
-        <label>Catégorie<input value={lot.category} onChange={(event) => updateLot(index, { category: event.target.value })} /></label>
+        <label>Catégorie<select value={lot.category} onChange={(event) => updateLot(index, { category: event.target.value as 'X' | 'Y' })}><option value="X">X</option><option value="Y">Y</option></select></label>
         <label>Quantité<input type="number" min="0" step="1" value={lot.quantity} onChange={(event) => updateLot(index, { quantity: Number(event.target.value) })} /></label>
         <label>Expiration<input type="date" value={lot.expiresOn} onChange={(event) => updateLot(index, { expiresOn: event.target.value })} /></label>
         <button type="button" className="remove-row" aria-label={`Supprimer lot ${lot.id}`} onClick={() => update('lots', scenario.lots.filter((_, i) => i !== index))}>Supprimer</button>
       </div>)}
-      <button type="button" onClick={() => update('lots', [...scenario.lots, { id: `lot-${scenario.lots.length + 1}`, hospitalId: '', category: '', quantity: 0, expiresOn: scenario.date }])}>Ajouter un lot</button>
+      <button type="button" onClick={() => update('lots', [...scenario.lots, { id: `lot-${scenario.lots.length + 1}`, hospitalId: '', category: 'X', quantity: 0, expiresOn: scenario.date }])}>Ajouter un lot</button>
     </fieldset>
 
     <fieldset><legend>Demandes</legend>
       {scenario.demands.map((demand, index) => <div className="editor-row" key={`demand-${index}`}>
         <label>Hôpital<input value={demand.hospitalId} onChange={(event) => updateDemand(index, { hospitalId: event.target.value })} /></label>
-        <label>Catégorie<input value={demand.category} onChange={(event) => updateDemand(index, { category: event.target.value })} /></label>
+        <label>Catégorie<select value={demand.category} onChange={(event) => updateDemand(index, { category: event.target.value as 'X' | 'Y' })}><option value="X">X</option><option value="Y">Y</option></select></label>
         <label>Quantité<input type="number" min="0" step="1" value={demand.quantity} onChange={(event) => updateDemand(index, { quantity: Number(event.target.value) })} /></label>
         <button type="button" className="remove-row" aria-label={`Supprimer demande ${demand.hospitalId} ${demand.category}`} onClick={() => update('demands', scenario.demands.filter((_, i) => i !== index))}>Supprimer</button>
       </div>)}
-      <button type="button" onClick={() => update('demands', [...scenario.demands, { hospitalId: '', category: '', quantity: 0 }])}>Ajouter une demande</button>
+      <button type="button" onClick={() => update('demands', [...scenario.demands, { hospitalId: '', category: 'X', quantity: 0 }])}>Ajouter une demande</button>
     </fieldset>
 
     <fieldset><legend>Distances autorisées (km)</legend>
       {scenario.distances.map((distance, index) => <div className="editor-row" key={`distance-${index}`}>
         <label>Départ<input value={distance.origin} onChange={(event) => updateDistance(index, { origin: event.target.value })} /></label>
         <label>Arrivée<input value={distance.destination} onChange={(event) => updateDistance(index, { destination: event.target.value })} /></label>
-        <label>Distance<input type="number" min="0" step="0.1" value={distance.km} onChange={(event) => updateDistance(index, { km: Number(event.target.value) })} /></label>
+        <label>Interdite<input type="checkbox" checked={distance.km === null} onChange={(event) => updateDistance(index, { km: event.target.checked ? null : 0 })} /></label>
+        {distance.km !== null && <label>Distance<input type="number" min="0" step="0.1" value={distance.km} onChange={(event) => updateDistance(index, { km: Number(event.target.value) })} /></label>}
         <button type="button" className="remove-row" aria-label={`Supprimer distance ${distance.origin} vers ${distance.destination}`} onClick={() => update('distances', scenario.distances.filter((_, i) => i !== index))}>Supprimer</button>
       </div>)}
       <button type="button" onClick={() => update('distances', [...scenario.distances, { origin: scenario.depot, destination: '', km: 0 }])}>Ajouter une distance</button>
