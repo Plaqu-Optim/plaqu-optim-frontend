@@ -6,7 +6,23 @@ import { referenceComparison } from '../examples/referenceComparison';
 import { compareScenario, isComparisonResponse } from '../api/comparison';
 
 afterEach(() => vi.unstubAllGlobals());
+const pickup = {
+  id: 'b2', hospitalId: 'B', loadOnArrival: 1, loadAfterDelivery: 1, loadAfterCollection: 4,
+  operations: [{ transferId: 't2', type: 'pickup', lotId: 'BY', category: 'Y', quantity: 3, loadAfter: 4 }],
+};
+
 describe('F7 comparaison', () => {
+  it('refuse les mesures incomplètes ou incohérentes sans rejeter les visites compactes', () => {
+    const valid = (visit: unknown) => isComparisonResponse({
+      ...referenceComparison, separated: { ...referenceComparison.separated, route: [visit] },
+    });
+    expect(valid({ id: 'b2', hospitalId: 'B' })).toBe(true);
+    expect(valid(pickup)).toBe(true);
+    expect(valid({ ...pickup, operations: [] })).toBe(false);
+    expect(valid({ ...pickup, loadOnArrival: undefined })).toBe(false);
+    expect(valid({ ...pickup, loadAfterCollection: 3 })).toBe(false);
+    expect(valid({ ...pickup, operations: [{ ...pickup.operations[0], loadAfter: 0 }] })).toBe(false);
+  });
   it('affiche les deux résultats, les visites répétées et les déficits supplémentaires', () => {
     render(<ComparisonResult result={referenceComparison} />);
     const combined = screen.getByRole('article', { name: 'Visites combinées' });

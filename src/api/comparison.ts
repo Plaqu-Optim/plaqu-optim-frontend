@@ -3,11 +3,38 @@ import type { ComparisonResponse } from '../types/comparison';
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 const positive = (value: unknown) => finite(value) && value >= 0;
-const units = (value: unknown) => positive(value) && Number.isInteger(value);
+const units = (value: unknown): value is number => positive(value) && Number.isInteger(value);
+
+const identifier = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+function visit(v: unknown): boolean {
+  if (!object(v) || !identifier(v.id) || !identifier(v.hospitalId)) return false;
+  if (!['loadOnArrival', 'loadAfterDelivery', 'loadAfterCollection', 'operations'].some(k => k in v)) return true;
+  if (!units(v.loadOnArrival) || !units(v.loadAfterDelivery) || !units(v.loadAfterCollection)) return false;
+  if (!Array.isArray(v.operations) || !v.operations.length) return false;
+
+  let load = v.loadOnArrival;
+  let afterDelivery = load;
+  let collecting = false;
+  for (const op of v.operations) {
+    if (!object(op) || !identifier(op.transferId) || !identifier(op.lotId)) return false;
+    if (op.category !== 'X' && op.category !== 'Y') return false;
+    if (!finite(op.quantity) || !Number.isInteger(op.quantity) || op.quantity <= 0) return false;
+    if (op.type === 'pickup') {
+      collecting = true;
+      load += op.quantity;
+    } else if (op.type === 'delivery' && !collecting) {
+      load -= op.quantity;
+      afterDelivery = load;
+    } else return false;
+    if (load < 0 || load !== op.loadAfter) return false;
+  }
+  return afterDelivery === v.loadAfterDelivery && load === v.loadAfterCollection;
+}
 
 function plan(value: unknown): boolean {
   if (!object(value) || !Array.isArray(value.route) || !object(value.indicators)) return false;
-  if (!value.route.every(v => object(v) && typeof v.id === 'string' && v.id.length > 0 && typeof v.hospitalId === 'string' && v.hospitalId.length > 0)) return false;
+  if (!value.route.every(visit)) return false;
   if (new Set(value.route.map(v => v.id)).size !== value.route.length) return false;
   const i = value.indicators;
   if (!positive(i.distanceKm) || !positive(i.runtimeMs) || !units(i.expiredUnits) || !object(i.costBreakdown)) return false;
