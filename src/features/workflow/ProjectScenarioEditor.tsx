@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { referenceScenario } from '../../examples/referenceScenario';
 import { validateScenario, type ScenarioInput } from '../../types/scenario';
 
@@ -9,13 +9,20 @@ type DistanceInput = ScenarioInput['distances'][number];
 const cloneExample = (): ScenarioInput => structuredClone(referenceScenario);
 const pretty = (scenario: ScenarioInput) => JSON.stringify(scenario, null, 2);
 
-export default function ProjectScenarioEditor({ onScenarioReady }: { onScenarioReady: (scenario: ScenarioInput) => Promise<void> }) {
+export default function ProjectScenarioEditor({ onScenarioReady, onValidatedChange }: {
+  onScenarioReady: (scenario: ScenarioInput) => Promise<void>;
+  onValidatedChange?: (scenario?: ScenarioInput) => void;
+}) {
   const [scenario, setScenario] = useState<ScenarioInput>(cloneExample);
   const [json, setJson] = useState(() => pretty(referenceScenario));
   const [jsonDirty, setJsonDirty] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [message, setMessage] = useState('Exemple A–B–C chargé. Modifie les champs ou importe un autre scénario.');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    onValidatedChange?.(!jsonDirty && validateScenario(scenario).length === 0 ? scenario : undefined);
+  }, [scenario, jsonDirty, onValidatedChange]);
 
   function updateScenario(next: ScenarioInput, notice = '') {
     setScenario(next);

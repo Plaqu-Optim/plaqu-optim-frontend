@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { visitMeasurements, visitOperations } from '../features/workflow/visitOperations';
 import { groupTransfersByStop, type StopOperationsGroup } from '../features/workflow/resultUtils';
 import type { TransferStep } from '../types/optimization';
-import './RouteDetails.css';
+import { RouteOrder } from './RouteOrder';
 
 function readStop(stop: unknown) {
   if (typeof stop === 'string') return { name: stop };
@@ -40,6 +40,7 @@ function loads({ operations }: StopOperationsGroup) {
 }
 
 interface RouteProps {
+  showOrder?: boolean;
   route?: readonly unknown[];
   transfers?: TransferStep[];
 }
@@ -76,30 +77,18 @@ function orderedGroups(stops: ReturnType<typeof readStop>[], transfers: Transfer
   return visits;
 }
 
-export function RouteDetails({ route, transfers }: RouteProps) {
+export function RouteDetails({ route, transfers, showOrder = true }: RouteProps) {
   const prefix = useId();
   const stops = Array.isArray(route) ? route.map(readStop) : [];
   const groups = orderedGroups(stops, visitOperations(Array.isArray(route) ? route : [], transfers));
   const targets = new Map(groups.map((group, i) => [group.index, prefix + '-visit-' + i]));
 
   return <div className="route-details">
-    <h3>Ordre de visite (tournée retournée)</h3>
-    {stops.length === 0 ? <p className="muted">Aucune tournée retournée dans la réponse.</p> :
-      <ol className="route-steps" aria-label="Ordre des arrêts de la tournée">
-        {stops.map((stop, index) => {
-          const target = targets.get(index);
-          const content = <>
-            <span className="route-step-index">{index + 1}</span>
-            <strong>{stop.name}</strong>
-            {stop.id && <small>{stop.id}</small>}
-          </>;
-          return (
-          <li key={index} className="route-step">
-            {target ? <a href={'#' + target} aria-label={`Voir l’arrêt ${index + 1} · ${stop.name}`}>{content}</a> : content}
-            {index < stops.length - 1 && <span className="route-arrow" aria-hidden="true">→</span>}
-          </li>
-        );})}
-      </ol>}
+    {showOrder && <>
+      <h3>Ordre de visite (tournée retournée)</h3>
+      {stops.length === 0 ? <p className="muted">Aucune tournée retournée dans la réponse.</p> :
+        <RouteOrder stops={stops} targets={targets} label="Ordre des arrêts de la tournée" />}
+    </>}
     <h3>Opérations et évolution de la charge par arrêt</h3>
     {groups.length === 0 && <p className="muted">Aucun transfert retourné dans la réponse.</p>}
     {groups.map((group, index) => {
