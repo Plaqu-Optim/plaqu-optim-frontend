@@ -8,6 +8,43 @@ const rawApiUrl =
 
 export const API_URL = rawApiUrl.replace(/\/$/, '');
 
+const TOKEN_STORAGE_KEY = 'plaqu_optim_access_token';
+type UnauthorizedListener = () => void;
+const unauthorizedListeners = new Set<UnauthorizedListener>();
+
+export function getStoredToken(): string | null {
+  try {
+    return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(TOKEN_STORAGE_KEY) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Ignore storage quota/security errors in restricted environments.
+  }
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const token = getStoredToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+export function onUnauthorized(listener: UnauthorizedListener): () => void {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
+export function notifyUnauthorized(): void {
+  setStoredToken(null);
+  unauthorizedListeners.forEach((listener) => listener());
+}
+
 export type ApiErrorKind = 'network' | 'http' | 'invalid_json' | 'invalid_response';
 
 export class ApiError extends Error {
@@ -61,6 +98,7 @@ export async function getHealth(options: ApiCallOptions = {}): Promise<{ status:
   }
 
   if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized();
     const detail = await readErrorDetail(response);
     throw new ApiError(
       `API indisponible (${response.status})${detail ? ` : ${detail}` : ''}`,
@@ -99,7 +137,7 @@ export async function submitOptimization(
   try {
     response = await fetchFn(`${baseUrl}/optimize`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       body: JSON.stringify(scenario),
       signal: options.signal,
     });
@@ -109,6 +147,7 @@ export async function submitOptimization(
   }
 
   if (!response.ok) {
+    if (response.status === 401) notifyUnauthorized();
     const detail = await readErrorDetail(response);
     const hint =
       response.status === 404

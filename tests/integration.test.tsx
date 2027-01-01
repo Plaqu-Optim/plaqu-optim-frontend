@@ -1,27 +1,37 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { setStoredToken } from '../src/api/client';
 import ResultsPage from '../src/pages/ResultsPage';
 import { ShortageTable } from '../src/features/shortages/ShortageTable';
 import { referenceIndicators } from '../src/examples/referenceIndicators';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setStoredToken(null);
+});
 
 describe('Intégration F5 / F6 / F9', () => {
   it('conserve le scénario F2/F3 lors de la navigation et l’envoie à l’API', async () => {
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
-      route: ['O', 'A', 'O'], remainingShortages: [],
-    }), { status: 200 }));
+    setStoredToken('test-token');
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ id: 'u1', email: 'test@hopital.fr', created_at: '2027-01-01T00:00:00Z' }), { status: 200 });
+      }
+      return new Response(JSON.stringify({
+        route: ['O', 'A', 'O'], remainingShortages: [],
+      }), { status: 200 });
+    });
     vi.stubGlobal('fetch', fetchMock);
     render(<App />);
-    const date = screen.getByLabelText('Date du scénario');
+    const date = await screen.findByLabelText('Date du scénario');
     fireEvent.change(date, { target: { value: '2026-12-03' } });
     fireEvent.click(screen.getByRole('button', { name: 'Résultats' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scénario' }));
     expect((screen.getByLabelText('Date du scénario') as HTMLInputElement).value).toBe('2026-12-03');
     fireEvent.click(screen.getByRole('button', { name: 'Valider et calculer' }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [url, options] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
     expect(url).toBe('/optimize');
     expect(JSON.parse(String(options.body)).date).toBe('2026-12-03');
     await waitFor(() => expect(screen.getByText('Ordre de visite (tournée retournée)')).toBeTruthy());

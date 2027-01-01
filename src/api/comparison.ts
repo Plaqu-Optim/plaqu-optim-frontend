@@ -1,4 +1,4 @@
-import { API_URL } from './client';
+import { API_URL, getAuthHeaders, notifyUnauthorized } from './client';
 import type { ComparisonResponse } from '../types/comparison';
 
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -64,8 +64,9 @@ export async function compareScenario(scenario: unknown, signal?: AbortSignal): 
   let response: Response;
   try {
     response = await fetch(`${API_URL}/compare`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(scenario), signal,
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(scenario), signal,
     });
+    if (response.status === 401) notifyUnauthorized();
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new Error('API de comparaison inaccessible. Vérifiez la connexion au backend.');
