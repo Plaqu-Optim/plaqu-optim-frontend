@@ -4,7 +4,7 @@ import type { ScenarioInput } from '../types/scenario';
 const rawApiUrl =
   typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
     ? import.meta.env.VITE_API_URL
-    : 'http://localhost:8000';
+    : import.meta.env?.DEV ? '' : 'http://localhost:8000';
 
 export const API_URL = rawApiUrl.replace(/\/$/, '');
 
@@ -57,7 +57,7 @@ export async function getHealth(options: ApiCallOptions = {}): Promise<{ status:
     response = await fetchFn(`${baseUrl}/health`, { signal: options.signal });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erreur réseau inconnue';
-    throw new ApiError(`Impossible de joindre l’API (${baseUrl}) : ${message}`, 'network');
+    throw new ApiError(`Impossible de joindre l’API (${baseUrl}/health) : ${message}`, 'network');
   }
 
   if (!response.ok) {

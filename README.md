@@ -10,7 +10,7 @@ Copy-Item .env.example .env
 npm.cmd run dev
 ```
 
-L'adresse locale est affichée par Vite. `VITE_API_URL` configure l'API (par défaut http://localhost:8000). Le backend devra autoriser l'origine du frontend dans B5 avant les appels navigateur.
+En développement, laisser `VITE_API_URL` vide. Vite transmet `/health`, `/optimize` et `/compare` au backend sur `http://127.0.0.1:8000`. Une URL explicite contourne le proxy et nécessite une configuration CORS si les origines diffèrent. Redémarrer Vite après une modification de `.env`.
 
 ## Vérification
 
