@@ -15,8 +15,7 @@ export function comparisonInput(text: string): ScenarioInput | undefined {
   try { raw = JSON.parse(text); } catch { return undefined; }
   if (!validateScenario(raw).length) return raw as ScenarioInput;
   const { valid, scenario } = validateScenarioJson(text);
-  if (!valid || !scenario || !scenario.date || !scenario.distances ||
-      typeof scenario.distances !== 'object' || Array.isArray(scenario.distances)) return undefined;
+  if (!valid || !scenario || !scenario.date || !Array.isArray(scenario.distances)) return undefined;
 
   const { date, costParameters: costs } = scenario;
   const converted = {
@@ -29,9 +28,7 @@ export function comparisonInput(text: string): ScenarioInput | undefined {
     demands: scenario.demands?.map(d => ({
       hospitalId: d.hospital, category: d.category, quantity: d.quantity,
     })),
-    distances: Object.entries(scenario.distances).flatMap(([origin, row]) =>
-      Object.entries(row).filter(([destination]) => origin !== destination)
-        .map(([destination, km]) => ({ origin, destination, km }))),
+    distances: scenario.distances,
     costParameters: {
       perKm: costs?.distanceCostPerKm, perShortage: costs?.shortagePenaltyPerUnit,
       perExpired: costs?.expirationPenaltyPerUnit,

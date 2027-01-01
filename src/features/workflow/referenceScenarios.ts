@@ -28,6 +28,21 @@ export const REFERENCE_PLAN_BENCHMARK = {
  * plaqu-optim-backend/examples/ ne sont pas encore publiés.
  * Les valeurs ci-dessous constituent un gabarit éditable à aligner sur B2.
  */
+const PROVISIONAL_DISTANCES = [
+  { origin: 'O', destination: 'A', km: 5 },
+  { origin: 'O', destination: 'B', km: 7 },
+  { origin: 'O', destination: 'C', km: 5 },
+  { origin: 'A', destination: 'O', km: 5 },
+  { origin: 'A', destination: 'B', km: 5 },
+  { origin: 'A', destination: 'C', km: 7 },
+  { origin: 'B', destination: 'O', km: 7 },
+  { origin: 'B', destination: 'A', km: 5 },
+  { origin: 'B', destination: 'C', km: 5 },
+  { origin: 'C', destination: 'O', km: 5 },
+  { origin: 'C', destination: 'A', km: 7 },
+  { origin: 'C', destination: 'B', km: 5 },
+];
+
 export const PROVISIONAL_ABC_SCENARIO_TEMPLATE: ScenarioRequest = {
   date: '2026-01-15',
   depot: 'O',
@@ -41,12 +56,7 @@ export const PROVISIONAL_ABC_SCENARIO_TEMPLATE: ScenarioRequest = {
     { hospital: 'B', category: 'X', quantity: 4 },
     { hospital: 'C', category: 'Y', quantity: 3 },
   ],
-  distances: {
-    O: { O: 0, A: 5, B: 7, C: 5 },
-    A: { O: 5, A: 0, B: 5, C: 7 },
-    B: { O: 7, A: 5, B: 0, C: 5 },
-    C: { O: 5, A: 7, B: 5, C: 0 },
-  },
+  distances: PROVISIONAL_DISTANCES.map((d) => ({ ...d })),
   costParameters: {
     distanceCostPerKm: 1,
     shortagePenaltyPerUnit: 10,
@@ -73,12 +83,7 @@ export const PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE: ScenarioRequest = {
     { hospital: 'B', category: 'X', quantity: 5 },
     { hospital: 'C', category: 'Y', quantity: 3 },
   ],
-  distances: {
-    O: { O: 0, A: 5, B: 7, C: 5 },
-    A: { O: 5, A: 0, B: 5, C: 7 },
-    B: { O: 7, A: 5, B: 0, C: 5 },
-    C: { O: 5, A: 7, B: 5, C: 0 },
-  },
+  distances: PROVISIONAL_DISTANCES.map((d) => ({ ...d })),
   costParameters: {
     distanceCostPerKm: 1,
     shortagePenaltyPerUnit: 10,

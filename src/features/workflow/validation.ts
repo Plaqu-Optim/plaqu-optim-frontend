@@ -20,21 +20,26 @@ function isNonEmptyString(value: unknown): value is string {
 
 function validateDistances(distances: unknown, errors: string[]): void {
   if (distances === undefined || distances === null) return;
-  if (typeof distances !== 'object' || Array.isArray(distances)) {
-    errors.push('Le champ "distances" doit être un objet (matrice par nœud) ou absent.');
+  if (!Array.isArray(distances)) {
+    errors.push('Le champ "distances" doit être une liste d’objets { origin, destination, km }.');
     return;
   }
-  for (const [from, targets] of Object.entries(distances as Record<string, unknown>)) {
-    if (!targets || typeof targets !== 'object' || Array.isArray(targets)) {
-      errors.push(`Les distances depuis "${from}" doivent être un objet.`);
-      continue;
+  distances.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push(`distances[${index}] doit être un objet.`);
+      return;
     }
-    for (const [to, dist] of Object.entries(targets as Record<string, unknown>)) {
-      if (!isFiniteNonNegative(dist)) {
-        errors.push(`Distance invalide de "${from}" vers "${to}" (nombre >= 0 attendu).`);
-      }
+    const { origin, destination, km } = entry as Record<string, unknown>;
+    if (typeof origin !== 'string' || !origin.trim()) {
+      errors.push(`distances[${index}].origin doit être une chaîne non vide.`);
     }
-  }
+    if (typeof destination !== 'string' || !destination.trim()) {
+      errors.push(`distances[${index}].destination doit être une chaîne non vide.`);
+    }
+    if (km !== null && !isFiniteNonNegative(km)) {
+      errors.push(`Distance invalide à distances[${index}] (nombre >= 0 ou null attendu).`);
+    }
+  });
 }
 
 /**
