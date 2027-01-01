@@ -1,3 +1,4 @@
+import { BrandMark, NetworkArt } from '../components/layout/NetworkArt';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -70,19 +71,24 @@ export default function AuthPage() {
 
   return (
     <div className="auth-shell">
-      <div className="auth-card">
+      <div className="auth-layout">
+      <div className="auth-visual">
         <div className="auth-brand">
-          <div className="sidebar-logo" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2v20M2 12h20" />
-            </svg>
-          </div>
+          <BrandMark />
           <div>
             <div className="auth-brand-title">Plaqu’Optim</div>
             <div className="auth-brand-subtitle">Redistribution plaquettaire inter-hospitalière</div>
           </div>
         </div>
 
+        <div className="auth-copy">
+          <p>Planification hospitalière</p>
+          <strong>Un réseau, une tournée.</strong>
+          <span>Reliez les stocks aux besoins de chaque hôpital et comparez les itinéraires.</span>
+        </div>
+        <NetworkArt />
+      </div>
+      <div className="auth-card">
         <div className="mode-switch" role="tablist" aria-label="Authentification">
           <button
             type="button"
@@ -123,7 +129,7 @@ export default function AuthPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="nom@hopital.fr"
+              placeholder="nom@hopital.ma"
               disabled={isSubmitting}
               required
             />
@@ -167,6 +173,7 @@ export default function AuthPage() {
                 : 'Créer le compte'}
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

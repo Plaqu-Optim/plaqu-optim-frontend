@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { referenceScenario } from '../src/examples/referenceScenario';
 import ProjectScenarioEditor from '../src/features/workflow/ProjectScenarioEditor';
 import { validateScenario } from '../src/types/scenario';
@@ -49,6 +49,22 @@ describe('F2 — formulaire intégré', () => {
     expect(screen.getAllByRole('combobox').map(el => (el as HTMLSelectElement).value))
       .toEqual(['X', 'Y', 'X', 'Y']);
     expect(screen.queryByText(/aucune demande compatible/)).toBeNull();
+  });
+
+  it('ouvre le fichier importé et permet d’annuler sans perdre la saisie', async () => {
+    const submit = vi.fn();
+    const { container } = render(<ProjectScenarioEditor onScenarioReady={submit} />);
+    const capacity = screen.getByLabelText('Capacité du véhicule') as HTMLInputElement;
+    fireEvent.change(capacity, { target: { value: '9' } });
+    const input = container.querySelector('input[type=file]')!;
+    fireEvent.change(input, { target: { files: [{ name: 'essai.json', text: async () => '{' }] } });
+    const apply = await screen.findByRole('button', { name: 'Appliquer le JSON' });
+    fireEvent.click(apply);
+    expect(screen.getByRole('alert').textContent).toContain('JSON invalide');
+    expect((screen.getByRole('button', { name: 'Valider et calculer' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler les changements JSON' }));
+    expect(capacity.value).toBe('9');
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it('propose les groupes demandés et une case liaison interdite', () => {
