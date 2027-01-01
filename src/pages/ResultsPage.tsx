@@ -80,14 +80,16 @@ function renderCostCards(cost: CostBreakdown | undefined, initialGreedy: unknown
         <dt>Pénalité péremption</dt>
         <dd>{formatMaybeNumber(cost?.expirationPenalty, ' pts')}</dd>
       </div>
-      <div className="kpi-card">
+      <div className="kpi-card kpi-total">
         <dt>Coût total</dt>
         <dd>{formatMaybeNumber(cost?.totalCost, ' pts')}</dd>
       </div>
-      <div className="kpi-card">
-        <dt>Sans partage (si fourni)</dt>
-        <dd>{formatMaybeNumber(cost?.withoutSharingCost, ' pts')}</dd>
-      </div>
+      {isFiniteNumber(cost?.withoutSharingCost) && (
+        <div className="kpi-card">
+          <dt>Sans partage</dt>
+          <dd>{formatMaybeNumber(cost.withoutSharingCost, ' pts')}</dd>
+        </div>
+      )}
       {savings !== undefined && (
         <div className="kpi-card">
           <dt>Gain du partage</dt>
@@ -194,13 +196,11 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
         </div>
 
         <p className="muted">
-          Les valeurs ci-dessous reflètent exactement la réponse reçue du backend.
+          Mesures arrondies à deux décimales au maximum.
           {typeof result.runtimeMs === 'number' && Number.isFinite(result.runtimeMs)
-            ? ` Temps d’exécution : ${result.runtimeMs} ms.`
+            ? ` Temps d’exécution : ${metricFormat.format(result.runtimeMs)} ms.`
             : ''}
         </p>
-
-        <RouteDetails route={result.route} transfers={result.transfers} />
 
         <h3>Indicateurs d’optimisation et coûts</h3>
         {renderCostCards(result.costBreakdown, result.initialGreedy)}
@@ -214,8 +214,10 @@ export default function ResultsPage({ result = null, apiResult }: ResultsPagePro
           </p>
         )}
 
-        <details className="raw-json" open>
-          <summary>Voir la réponse JSON brute de l’API (vérification F6)</summary>
+        <RouteDetails route={result.route} transfers={result.transfers} />
+
+        <details className="raw-json">
+          <summary>Voir la réponse JSON brute de l’API</summary>
           <pre className="api-result">{JSON.stringify(rawResult, null, 2)}</pre>
         </details>
       </section>

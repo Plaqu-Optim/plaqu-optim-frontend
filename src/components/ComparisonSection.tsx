@@ -35,7 +35,7 @@ export function ComparisonSection({ scenario, loadComparison = compareScenario }
         ? 'Dans Scénario, corrigez les champs ou appliquez les modifications JSON avant de comparer.'
         : 'Les deux modes utilisent les mêmes données de l’onglet Scénario.'}</p>
       <div className="comparison-actions">
-        <button disabled={scenario === undefined || loading} onClick={calculate}>{loading ? 'Comparaison en cours…' : 'Comparer via l’API'}</button>
+        <button className="primary" disabled={scenario === undefined || loading} onClick={calculate}>{loading ? 'Comparaison en cours…' : 'Comparer via l’API'}</button>
         <button disabled={loading} onClick={() => { setResult(referenceComparison); setSource('example'); setError(''); }}>Afficher la maquette de comparaison</button>
       </div>
       {loading && <p role="status">Calcul des deux modes en cours.</p>}
