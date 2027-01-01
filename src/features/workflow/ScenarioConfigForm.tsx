@@ -1,4 +1,5 @@
 import type { ScenarioDemand, ScenarioLot, ScenarioRequest } from '../../types/optimization';
+import { BLOOD_GROUPS } from '../../types/scenario';
 import { normalizeDemands, normalizeLots, parseScenarioForForm } from './resultUtils';
 
 export interface ScenarioConfigFormProps {
@@ -41,6 +42,7 @@ export function ScenarioConfigForm({
     : [];
   const lots = normalizeLots(scenario.lots);
   const demands = normalizeDemands(scenario.demands);
+  const compatibleLotGroups = BLOOD_GROUPS.filter((group) => demands.some((demand) => demand.category === group));
   const costParameters =
     scenario.costParameters && typeof scenario.costParameters === 'object'
       ? scenario.costParameters
@@ -77,7 +79,7 @@ export function ScenarioConfigForm({
     const defaultHospital = hospitals[0] ?? '';
     updateField('lots', [
       ...lots,
-      { id: `lot-${lots.length + 1}`, hospital: defaultHospital, category: 'X', quantity: 1, expiresInDays: 1 },
+      { id: `lot-${lots.length + 1}`, hospital: defaultHospital, category: 'O-', quantity: 1, expiresInDays: 1 },
     ]);
   }
 
@@ -94,7 +96,7 @@ export function ScenarioConfigForm({
     const defaultHospital = hospitals[0] ?? '';
     updateField('demands', [
       ...demands,
-      { hospital: defaultHospital, category: 'X', quantity: 1 },
+      { hospital: defaultHospital, category: 'O-', quantity: 1 },
     ]);
   }
 
@@ -209,7 +211,7 @@ export function ScenarioConfigForm({
                 <tr>
                   <th scope="col">ID</th>
                   <th scope="col">Hôpital</th>
-                  <th scope="col">Catégorie</th>
+                  <th scope="col">Groupe du lot</th>
                   <th scope="col" className="num">Quantité</th>
                   <th scope="col" className="num">Péremption (j)</th>
                   <th scope="col"><span className="sr-only">Action</span></th>
@@ -235,12 +237,14 @@ export function ScenarioConfigForm({
                       />
                     </td>
                     <td>
-                      <input
-                        type="text"
-                        aria-label={`Catégorie lot ${idx + 1}`}
-                        value={typeof lot.category === 'string' ? lot.category : ''}
+                      <select
+                        aria-label={`Groupe sanguin du lot donneur ${idx + 1}`}
+                        value={typeof lot.category === 'string' ? lot.category : 'O-'}
                         onChange={(e) => updateLot(idx, { category: e.target.value })}
-                      />
+                      >
+                        {typeof lot.category === 'string' && !compatibleLotGroups.includes(lot.category as typeof BLOOD_GROUPS[number]) && <option value={lot.category}>{lot.category} (aucune demande compatible)</option>}
+                        {compatibleLotGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                      </select>
                     </td>
                     <td className="num">
                       <input
@@ -286,7 +290,7 @@ export function ScenarioConfigForm({
               <thead>
                 <tr>
                   <th scope="col">Hôpital</th>
-                  <th scope="col">Catégorie</th>
+                  <th scope="col">Groupe demandé</th>
                   <th scope="col" className="num">Quantité demandée</th>
                   <th scope="col"><span className="sr-only">Action</span></th>
                 </tr>
@@ -303,12 +307,14 @@ export function ScenarioConfigForm({
                       />
                     </td>
                     <td>
-                      <input
-                        type="text"
-                        aria-label={`Catégorie demande ${idx + 1}`}
-                        value={typeof demand.category === 'string' ? demand.category : ''}
+                      <select
+                        aria-label={`Groupe sanguin demandé ${idx + 1}`}
+                        value={typeof demand.category === 'string' ? demand.category : 'O-'}
                         onChange={(e) => updateDemand(idx, { category: e.target.value })}
-                      />
+                      >
+                        {typeof demand.category === 'string' && ![...BLOOD_GROUPS, 'X', 'Y'].includes(demand.category as typeof BLOOD_GROUPS[number] | 'X' | 'Y') && <option value={demand.category}>{demand.category}</option>}
+                        {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+                      </select>
                     </td>
                     <td className="num">
                       <input

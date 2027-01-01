@@ -1,5 +1,8 @@
 /** Contrat de scénario proposé selon le cahier des charges. */
-export type Category = 'X' | 'Y';
+export const BLOOD_GROUPS = ['O-', 'O+', 'A-', 'A+', 'B-', 'B+', 'AB-', 'AB+'] as const;
+export type Category = typeof BLOOD_GROUPS[number] | 'X' | 'Y';
+export const isCategory = (value: unknown): value is Category =>
+  typeof value === 'string' && ([...BLOOD_GROUPS, 'X', 'Y'] as readonly string[]).includes(value);
 
 export interface ScenarioInput {
   date: string;
@@ -46,12 +49,12 @@ export function validateScenario(value: unknown): string[] {
 
   const lots = array('lots');
   const lotIds = lots.map((item) => item.id);
-  if (lots.some((item) => typeof item.id !== 'string' || typeof item.hospitalId !== 'string' || (item.category !== 'X' && item.category !== 'Y') || !Number.isInteger(item.quantity) || Number(item.quantity) < 0 || !validDate(item.expiresOn))) errors.push('Chaque lot doit avoir un id, un hôpital, une catégorie X ou Y, une quantité entière positive ou nulle et une date expiresOn AAAA-MM-JJ valide.');
+  if (lots.some((item) => typeof item.id !== 'string' || typeof item.hospitalId !== 'string' || !isCategory(item.category) || !Number.isInteger(item.quantity) || Number(item.quantity) < 0 || !validDate(item.expiresOn))) errors.push('Chaque lot doit avoir un id, un hôpital, un groupe sanguin valide, une quantité entière positive ou nulle et une date expiresOn AAAA-MM-JJ valide.');
   if (new Set(lotIds).size !== lotIds.length) errors.push('Les identifiants des lots doivent être uniques.');
   if (lots.some((item) => !hospitalIds.includes(item.hospitalId))) errors.push('Chaque lot doit référencer un hôpital déclaré.');
 
   const demands = array('demands');
-  if (demands.some((item) => typeof item.hospitalId !== 'string' || (item.category !== 'X' && item.category !== 'Y') || !Number.isInteger(item.quantity) || Number(item.quantity) < 0)) errors.push('Chaque demande doit avoir un hôpital, une catégorie X ou Y et une quantité entière positive ou nulle.');
+  if (demands.some((item) => typeof item.hospitalId !== 'string' || !isCategory(item.category) || !Number.isInteger(item.quantity) || Number(item.quantity) < 0)) errors.push('Chaque demande doit avoir un hôpital, un groupe sanguin valide et une quantité entière positive ou nulle.');
   if (demands.some((item) => !hospitalIds.includes(item.hospitalId))) errors.push('Chaque demande doit référencer un hôpital déclaré.');
 
   const distances = array('distances');
