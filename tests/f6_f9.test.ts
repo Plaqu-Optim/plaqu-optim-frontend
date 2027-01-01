@@ -203,8 +203,9 @@ describe('F6 — Validation, client API et affichage des résultats', () => {
     assert.equal(REFERENCE_PLAN_BENCHMARK.totalCost, 22);
     assert.equal(REFERENCE_PLAN_BENCHMARK.withoutSharingCost, 80);
     // Vérifie que la boucle O->A->B->C->O du gabarit totalise 20 km
-    const d = PROVISIONAL_ABC_SCENARIO_TEMPLATE.distances as Record<string, Record<string, number>>;
-    assert.equal(d.O.A + d.A.B + d.B.C + d.C.O, 20);
+    const d = PROVISIONAL_ABC_SCENARIO_TEMPLATE.distances as Array<{ origin: string; destination: string; km: number }>;
+    const km = (from: string, to: string) => d.find((item) => item.origin === from && item.destination === to)?.km ?? 0;
+    assert.equal(km('O', 'A') + km('A', 'B') + km('B', 'C') + km('C', 'O'), 20);
   });
 
   it('rejette les entrées invalides avec des messages explicites', () => {
@@ -446,5 +447,25 @@ describe('F6 — Validation, client API et affichage des résultats', () => {
     assert.match(html, /Diagnostics globaux fournis par le moteur/);
     assert.match(html, /transfert candidat rejeté/);
     assert.match(html, /Filtrer les besoins non couverts/);
+  });
+});
+
+import {
+  PROVISIONAL_ABC_SCENARIO_TEMPLATE,
+  PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE,
+} from '../src/features/workflow/referenceScenarios';
+
+describe('Issue #19 — distances list format in referenceScenarios', () => {
+  it('uses an array of { origin, destination, km } objects instead of a matrix', () => {
+    for (const template of [PROVISIONAL_ABC_SCENARIO_TEMPLATE, PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE]) {
+      assert.equal(Array.isArray(template.distances), true);
+      const list = template.distances as Array<{ origin: string; destination: string; km: number }>;
+      assert.equal(list.length, 12);
+      for (const item of list) {
+        assert.equal(typeof item.origin, 'string');
+        assert.equal(typeof item.destination, 'string');
+        assert.equal(typeof item.km, 'number');
+      }
+    }
   });
 });
