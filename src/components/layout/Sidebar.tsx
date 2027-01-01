@@ -1,12 +1,14 @@
-export type NavPage = 'scenario' | 'results' | 'compare';
+export type NavPage = 'scenario' | 'results' | 'compare' | 'history';
 
 interface SidebarProps {
   page: NavPage;
   hasResult: boolean;
+  userEmail?: string;
   onNavigate: (page: NavPage) => void;
+  onLogout?: () => void;
 }
 
-export function Sidebar({ page, hasResult, onNavigate }: SidebarProps) {
+export function Sidebar({ page, hasResult, userEmail, onNavigate, onLogout }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label="Navigation principale">
       <div>
@@ -70,12 +72,39 @@ export function Sidebar({ page, hasResult, onNavigate }: SidebarProps) {
               Comparer
             </span>
           </button>
+
+          <button
+            type="button"
+            className="nav-item"
+            aria-pressed={page === 'history'}
+            onClick={() => onNavigate('history')}
+          >
+            <span className="nav-item-label">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+              Historique
+            </span>
+          </button>
         </nav>
       </div>
 
-      <div className="sidebar-footer">
-        <span>Plaqu’Optim</span>
-        <span>v0.1.0</span>
+      <div className="sidebar-bottom">
+        {userEmail && (
+          <div className="sidebar-user">
+            <span className="sidebar-user-email" title={userEmail}>{userEmail}</span>
+            {onLogout && (
+              <button type="button" className="sidebar-logout" onClick={onLogout}>
+                Déconnexion
+              </button>
+            )}
+          </div>
+        )}
+        <div className="sidebar-footer">
+          <span>Plaqu’Optim</span>
+          <span>v0.1.0</span>
+        </div>
       </div>
     </aside>
   );

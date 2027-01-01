@@ -17,6 +17,10 @@ const PAGE_META: Record<NavPage, { title: string; description: string }> = {
     title: 'Comparaison des modes de visite',
     description: 'Analyse comparative entre tournées combinées et séparées.',
   },
+  history: {
+    title: 'Historique privé',
+    description: 'Consultez et rejouez vos exécutions enregistrées.',
+  },
 };
 
 export function Header({ page }: HeaderProps) {
