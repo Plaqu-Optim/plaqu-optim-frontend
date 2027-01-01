@@ -16,7 +16,6 @@ export interface ScenarioPageProps {
   scenarioText?: string;
   onScenarioTextChange?: (nextText: string) => void;
   onOptimizationSuccess?: (result: OptimizationResponse) => void;
-  hasResult?: boolean;
   onComparisonInput?: (input?: ScenarioInput | ScenarioRequest) => void;
 }
 
@@ -33,7 +32,6 @@ export default function ScenarioPage({
   onScenarioTextChange,
   onOptimizationSuccess,
   onComparisonInput,
-  hasResult = false,
 }: ScenarioPageProps) {
   const [localText, setLocalText] = useState<string>('');
   const scenarioText = controlledText ?? localText;
@@ -53,7 +51,6 @@ export default function ScenarioPage({
   const submitLockRef = useRef(false);
 
   const [projectInput, setProjectInput] = useState<ScenarioInput>();
-  const liveValidation = useMemo(() => scenarioText.trim() ? validateScenarioJson(scenarioText) : null, [scenarioText]);
   const activeInput = useMemo(() => editorMode === 'project' ? projectInput : comparisonInput(scenarioText),
     [editorMode, projectInput, scenarioText]);
   useEffect(() => { onComparisonInput?.(activeInput); }, [activeInput, onComparisonInput]);
@@ -116,93 +113,40 @@ export default function ScenarioPage({
     }
   }
 
-  const step1Class = health.status === 'ok' ? 'step-done' : health.status === 'error' ? 'step-error' : '';
-  const step2Class = liveValidation?.valid ? 'step-done' : liveValidation && !liveValidation.valid ? 'step-error' : '';
-  const step3Class = isSubmitting ? 'step-active' : apiError ? 'step-error' : hasResult ? 'step-done' : '';
-  const step4Class = hasResult ? 'step-done' : '';
-
   return (
     <div className="stack">
-      <section aria-labelledby="scenario-heading">
-        <div className="panel-header">
-          <h2 id="scenario-heading">Scénario</h2>
-          <span className="muted">API cible : <code>{API_URL || 'Proxy local Vite'}</code></span>
-        </div>
-
-        <ol className="stepper" aria-label="Étapes du parcours de test F6">
-          <li className={step1Class}>1. Connexion /health</li>
-          <li className={step2Class}>2. Configuration &amp; validation</li>
-          <li className={step3Class}>3. Appel POST /optimize</li>
-          <li className={step4Class}>4. Résultats &amp; F9</li>
-        </ol>
-
-        <p className="muted">
-          Configurez un scénario par formulaire ou en JSON brut pour tester le parcours complet F6.
-          Les données saisies sont distinctes des résultats calculés par le backend.
-        </p>
-
-        <div className="toolbar">
-          <button type="button" onClick={handleCheckHealth} disabled={health.status === 'checking'}>
+      <section className="scenario-workspace" aria-label="Scénario">
+        <div className="tool-row">
+          <div className="mode-switch" role="tablist" aria-label="Mode d’édition du scénario">
+            {([['project', 'Éditeur du projet'], ['form', 'Formulaire structuré'], ['json', 'JSON brut']] as const)
+              .map(([mode, label]) => <button key={mode} type="button" role="tab"
+                aria-selected={editorMode === mode} onClick={() => setEditorMode(mode)}>{label}</button>)}
+          </div>
+          <button type="button" className="health-check" title={API_URL || 'Proxy local Vite'}
+            onClick={handleCheckHealth} disabled={health.status === 'checking'}>
             {health.status === 'checking' ? 'Vérification…' : 'Tester /health'}
           </button>
-          <button
-            type="button"
-            onClick={() => loadTemplate(PROVISIONAL_ABC_SCENARIO_TEMPLATE)}
-            disabled={isSubmitting}
-          >
-            Charger scénario A → B → C (provisoire)
-          </button>
-          <button
-            type="button"
-            onClick={() => loadTemplate(PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE)}
-            disabled={isSubmitting}
-          >
-            Charger demande partielle (provisoire)
-          </button>
         </div>
-
-        {health.status === 'ok' && (
-          <p className="notice notice-success" role="status">{health.message}</p>
-        )}
-        {health.status === 'error' && (
-          <p className="notice notice-error" role="alert">{health.message}</p>
-        )}
-
-        <p className="notice notice-info">
-          Les gabarits A → B → C et demande partielle sont <strong>provisoires</strong> : le contrat
-          JSON détaillé (B2) n’est pas encore publié dans le dépôt backend.
-        </p>
-
-          <div className="mode-switch" role="tablist" aria-label="Mode d’édition du scénario">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={editorMode === 'project'}
-              className={editorMode === 'project' ? 'active' : ''}
-              onClick={() => setEditorMode('project')}
-            >
-              Éditeur du projet F2/F3
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={editorMode === 'form'}
-              className={editorMode === 'form' ? 'active' : ''}
-              onClick={() => setEditorMode('form')}
-            >
-              Formulaire structuré
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={editorMode === 'json'}
-              className={editorMode === 'json' ? 'active' : ''}
-              onClick={() => setEditorMode('json')}
-            >
-              JSON brut
-            </button>
-          </div>
-
+        {health.status === 'ok' && <p className="notice notice-success" role="status">{health.message}</p>}
+        {health.status === 'error' && <p className="notice notice-error" role="alert">{health.message}</p>}
+        <div className="templates">
+          <details className="scenario-help">
+            <summary>Guide de calcul</summary>
+            <ol className="stepper" aria-label="Étapes du calcul">
+              <li className={health.status === 'ok' ? 'done' : ''}>1. Connexion /health</li>
+              <li className={activeInput ? 'done' : ''}>2. Préparer le scénario</li>
+              <li className={isSubmitting ? 'active' : ''}>3. Lancer le calcul</li>
+              <li>4. Examiner la tournée et les besoins non couverts</li>
+            </ol>
+            <p>Après un import, cliquez sur « Appliquer le JSON » avant de lancer le calcul.
+              Les autres exemples ouvrent le formulaire structuré. Revenez à l’éditeur pour retrouver votre scénario.</p>
+          </details>
+          <span>Autres exemples</span>
+          <button type="button" onClick={() => loadTemplate(PROVISIONAL_ABC_SCENARIO_TEMPLATE)}
+            disabled={isSubmitting}>Charger scénario A → B → C (provisoire)</button>
+          <button type="button" onClick={() => loadTemplate(PROVISIONAL_PARTIAL_SCENARIO_TEMPLATE)}
+            disabled={isSubmitting}>Charger demande partielle (provisoire)</button>
+        </div>
         <div hidden={editorMode !== 'project'} className="project-editor">
           <ProjectScenarioEditor onScenarioReady={submitProjectScenario} onValidatedChange={setProjectInput} />
         </div>

@@ -1,3 +1,4 @@
+import { BrandMark } from './NetworkArt';
 export type NavPage = 'scenario' | 'results' | 'compare' | 'history';
 
 interface SidebarProps {
@@ -13,11 +14,7 @@ export function Sidebar({ page, hasResult, userEmail, onNavigate, onLogout }: Si
     <aside className="sidebar" aria-label="Navigation principale">
       <div>
         <div className="sidebar-brand">
-          <div className="sidebar-logo" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 2v20M2 12h20" />
-            </svg>
-          </div>
+          <BrandMark />
           <div>
             <div className="sidebar-title">Plaqu’Optim</div>
             <div className="sidebar-subtitle">Logistique plaquettaire</div>

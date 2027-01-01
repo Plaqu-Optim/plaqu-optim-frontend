@@ -26,6 +26,11 @@ function SearchSummary({ plan }: { plan: ComparisonPlan }) {
 
 export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   const { combined, separated, differences } = result;
+  const costs = [
+    ['Combiné', combined.indicators.costBreakdown.total],
+    ['Séparé', separated.indicators.costBreakdown.total],
+  ] as const;
+  const largestCost = Math.max(...costs.map(([, total]) => total));
   const computed = {
     distanceKm: separated.indicators.distanceKm - combined.indicators.distanceKm,
     visits: separated.route.length - combined.route.length,
@@ -34,7 +39,14 @@ export function ComparisonResult({ result }: { result: ComparisonResponse }) {
   };
   const mismatch = (Object.keys(computed) as (keyof typeof computed)[]).some(k => Math.abs(computed[k] - differences[k]) > 0.000001 * Math.max(1, Math.abs(computed[k]), Math.abs(differences[k])));
   return <section className="comparison-result">
-    <h2>Comparaison des modes de visite</h2>
+    <h2>Coût total par mode</h2>
+    <div className="cost-bars" aria-hidden="true">
+      {costs.map(([label, total]) => <div key={label}>
+        <span>{label}</span>
+        <div className="bar-track"><div style={{ width: largestCost ? (total / largestCost * 100) + '%' : '0%' }} /></div>
+        <strong>{total.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} pts</strong>
+      </div>)}
+    </div>
     {result.method === 'tabu' && <p className="notice notice-info">
       Recherche tabou avec les mêmes limites pour les deux modes. Chaque mode part de sa propre
       tournée gloutonne et conserve le meilleur coût trouvé. L’optimalité n’est pas garantie.

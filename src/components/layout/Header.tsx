@@ -6,8 +6,8 @@ interface HeaderProps {
 
 const PAGE_META: Record<NavPage, { title: string; description: string }> = {
   scenario: {
-    title: 'Configuration du scénario',
-    description: 'Paramétrez les hôpitaux, lots, demandes et lancez l’optimisation.',
+    title: 'Planifier une tournée',
+    description: 'Définissez les stocks, les besoins et les trajets entre hôpitaux.',
   },
   results: {
     title: 'Résultats d’optimisation',
@@ -31,10 +31,7 @@ export function Header({ page }: HeaderProps) {
         <h1>{meta.title}</h1>
         <p className="topbar-desc">{meta.description}</p>
       </div>
-      <div className="topbar-status" title="API FastAPI">
-        <span className="topbar-status-dot" aria-hidden="true" />
-        <span>API Plaqu’Optim</span>
-      </div>
+      <span className="topbar-context">Simulation de redistribution</span>
     </header>
   );
 }

@@ -67,7 +67,6 @@ function AuthenticatedApp() {
               onScenarioTextChange={setScenarioText}
               onComparisonInput={setComparisonInput}
               onOptimizationSuccess={handleOptimizationSuccess}
-              hasResult={result !== null}
             />
           </div>
           {page === 'results' && <ResultsPage result={result} />}
