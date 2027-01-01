@@ -10,9 +10,12 @@ export default function App() {
   const [comparisonInput, setComparisonInput] = useState<ScenarioInput | ScenarioRequest>();
   const [scenarioText, setScenarioText] = useState<string>('');
   const [result, setResult] = useState<OptimizationResponse | null>(null);
+  const [resultScenario, setResultScenario] = useState<{ capacity?: number; depot?: string }>({});
 
-  function handleOptimizationSuccess(nextResult: OptimizationResponse) {
+  function handleOptimizationSuccess(nextResult: OptimizationResponse, scenario: ScenarioInput | ScenarioRequest) {
     setResult(nextResult);
+    // Associer le résultat au scénario effectivement envoyé, pas à une édition ultérieure.
+    setResultScenario({ capacity: scenario.vehicleCapacity, depot: scenario.depot });
     setPage('results');
   }
 
@@ -33,6 +36,6 @@ export default function App() {
           hasResult={result !== null}
         />
     </div>
-    {page === 'results' && <ResultsPage result={result} />}
+    {page === 'results' && <ResultsPage result={result} vehicleCapacity={resultScenario.capacity} depot={resultScenario.depot} />}
   </main>;
 }
