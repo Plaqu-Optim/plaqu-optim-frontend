@@ -37,9 +37,11 @@ function isF5Indicators(value: unknown): value is F5Indicators {
       isFiniteNumber(item.quantity));
 }
 
+const metricFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+
 function formatMaybeNumber(value: unknown, suffix = ''): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  return `${value}${suffix}`;
+  return `${metricFormat.format(value)}${suffix}`;
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -89,17 +91,17 @@ function renderCostCards(cost: CostBreakdown | undefined, initialGreedy: unknown
       {savings !== undefined && (
         <div className="kpi-card">
           <dt>Gain du partage</dt>
-          <dd>{savings} pts</dd>
+          <dd>{formatMaybeNumber(savings, ' pts')}</dd>
         </div>
       )}
       {isFiniteNumber(cost?.distanceKm) && (
-        <div className="kpi-card"><dt>Distance (distanceKm)</dt><dd>{cost.distanceKm} km</dd></div>
+        <div className="kpi-card"><dt>Distance (distanceKm)</dt><dd>{formatMaybeNumber(cost.distanceKm, ' km')}</dd></div>
       )}
       {isFiniteNumber(cost?.distanceCost) && (
-        <div className="kpi-card"><dt>Coût distance (distanceCost)</dt><dd>{cost.distanceCost} pts</dd></div>
+        <div className="kpi-card"><dt>Coût distance (distanceCost)</dt><dd>{formatMaybeNumber(cost.distanceCost, ' pts')}</dd></div>
       )}
       {greedyCost !== undefined && (
-        <div className="kpi-card"><dt>Coût du glouton initial</dt><dd>{greedyCost} pts</dd></div>
+        <div className="kpi-card"><dt>Coût du glouton initial</dt><dd>{formatMaybeNumber(greedyCost, ' pts')}</dd></div>
       )}
     </dl>
   </>);

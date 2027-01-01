@@ -12,6 +12,17 @@ afterEach(() => {
 });
 
 describe('Intégration F5 / F6 / F9', () => {
+  it('arrondit les mesures de Marrakech uniquement dans les cartes', () => {
+    const value = 14.599999999999998;
+    const { container } = render(<ResultsPage result={{
+      mode: 'tabu', route: [], distanceKm: value, initialGreedy: { totalCost: value },
+      costBreakdown: { transport: value, shortage: 0, expiration: 0, total: value },
+    }} />);
+    expect(screen.getByText('14,6 km')).toBeTruthy();
+    expect(screen.getAllByText('14,6 pts')).toHaveLength(3);
+    expect(container.querySelector('.raw-json pre')?.textContent).toContain(String(value));
+  });
+
   it('conserve le scénario F2/F3 lors de la navigation et l’envoie à l’API', async () => {
     setStoredToken('test-token');
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
