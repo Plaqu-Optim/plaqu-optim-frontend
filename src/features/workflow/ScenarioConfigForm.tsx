@@ -1,5 +1,5 @@
 import type { ScenarioDemand, ScenarioLot, ScenarioRequest } from '../../types/optimization';
-import { BLOOD_GROUPS } from '../../types/scenario';
+import { GroupOptions } from './GroupOptions';
 import { normalizeDemands, normalizeLots, parseScenarioForForm } from './resultUtils';
 
 export interface ScenarioConfigFormProps {
@@ -42,7 +42,7 @@ export function ScenarioConfigForm({
     : [];
   const lots = normalizeLots(scenario.lots);
   const demands = normalizeDemands(scenario.demands);
-  const compatibleLotGroups = BLOOD_GROUPS.filter((group) => demands.some((demand) => demand.category === group));
+  const requested = demands.map(demand => demand.category);
   const costParameters =
     scenario.costParameters && typeof scenario.costParameters === 'object'
       ? scenario.costParameters
@@ -242,8 +242,7 @@ export function ScenarioConfigForm({
                         value={typeof lot.category === 'string' ? lot.category : 'O-'}
                         onChange={(e) => updateLot(idx, { category: e.target.value })}
                       >
-                        {typeof lot.category === 'string' && !compatibleLotGroups.includes(lot.category as typeof BLOOD_GROUPS[number]) && <option value={lot.category}>{lot.category} (aucune demande compatible)</option>}
-                        {compatibleLotGroups.map((group) => <option key={group} value={group}>{group}</option>)}
+                        <GroupOptions current={typeof lot.category === 'string' ? lot.category : 'O-'} requested={requested} />
                       </select>
                     </td>
                     <td className="num">
@@ -312,8 +311,7 @@ export function ScenarioConfigForm({
                         value={typeof demand.category === 'string' ? demand.category : 'O-'}
                         onChange={(e) => updateDemand(idx, { category: e.target.value })}
                       >
-                        {typeof demand.category === 'string' && ![...BLOOD_GROUPS, 'X', 'Y'].includes(demand.category as typeof BLOOD_GROUPS[number] | 'X' | 'Y') && <option value={demand.category}>{demand.category}</option>}
-                        {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+                        <GroupOptions current={typeof demand.category === 'string' ? demand.category : 'O-'} />
                       </select>
                     </td>
                     <td className="num">

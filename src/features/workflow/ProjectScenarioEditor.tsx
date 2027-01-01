@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { referenceScenario } from '../../examples/referenceScenario';
-import { BLOOD_GROUPS, validateScenario, type ScenarioInput } from '../../types/scenario';
+import { GroupOptions } from './GroupOptions';
+import { validateScenario, type ScenarioInput } from '../../types/scenario';
 
 type LotInput = ScenarioInput['lots'][number];
 type DemandInput = ScenarioInput['demands'][number];
@@ -129,7 +130,7 @@ export default function ProjectScenarioEditor({ onScenarioReady, onValidatedChan
       {scenario.lots.map((lot, index) => <div className="editor-row" key={`lot-${index}`}>
         <label>ID du lot<input value={lot.id} onChange={(event) => updateLot(index, { id: event.target.value })} /></label>
         <label>Hôpital<input value={lot.hospitalId} onChange={(event) => updateLot(index, { hospitalId: event.target.value })} /></label>
-        <label>Groupe sanguin du lot<select value={lot.category} onChange={(event) => updateLot(index, { category: event.target.value as LotInput['category'] })}>{!scenario.demands.some((demand) => demand.category === lot.category) && <option value={lot.category}>{lot.category} (aucune demande compatible)</option>}{BLOOD_GROUPS.filter((group) => scenario.demands.some((demand) => demand.category === group)).map((group) => <option key={group} value={group}>{group}</option>)}</select></label>
+        <label>Groupe sanguin du lot<select value={lot.category} onChange={(event) => updateLot(index, { category: event.target.value as LotInput['category'] })}><GroupOptions current={lot.category} requested={scenario.demands.map(d => d.category)} /></select></label>
         <label>Quantité<input type="number" min="0" step="1" value={lot.quantity} onChange={(event) => updateLot(index, { quantity: Number(event.target.value) })} /></label>
         <label>Expiration<input type="date" value={lot.expiresOn} onChange={(event) => updateLot(index, { expiresOn: event.target.value })} /></label>
         <button type="button" className="remove-row" aria-label={`Supprimer lot ${lot.id}`} onClick={() => update('lots', scenario.lots.filter((_, i) => i !== index))}>Supprimer</button>
@@ -140,7 +141,7 @@ export default function ProjectScenarioEditor({ onScenarioReady, onValidatedChan
     <fieldset><legend>Demandes</legend>
       {scenario.demands.map((demand, index) => <div className="editor-row" key={`demand-${index}`}>
         <label>Hôpital<input value={demand.hospitalId} onChange={(event) => updateDemand(index, { hospitalId: event.target.value })} /></label>
-        <label>Groupe sanguin demandé<select value={demand.category} onChange={(event) => updateDemand(index, { category: event.target.value as DemandInput['category'] })}>{!BLOOD_GROUPS.includes(demand.category as typeof BLOOD_GROUPS[number]) && <option value={demand.category}>{demand.category} (ancien scénario)</option>}{BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}</select></label>
+        <label>Groupe sanguin demandé<select value={demand.category} onChange={(event) => updateDemand(index, { category: event.target.value as DemandInput['category'] })}><GroupOptions current={demand.category} /></select></label>
         <label>Quantité<input type="number" min="0" step="1" value={demand.quantity} onChange={(event) => updateDemand(index, { quantity: Number(event.target.value) })} /></label>
         <button type="button" className="remove-row" aria-label={`Supprimer demande ${demand.hospitalId} ${demand.category}`} onClick={() => update('demands', scenario.demands.filter((_, i) => i !== index))}>Supprimer</button>
       </div>)}

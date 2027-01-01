@@ -14,13 +14,13 @@ describe('F2 — validation du contrat B2', () => {
     expect(validateScenario(withForbidden)).toEqual([]);
   });
 
-  it('refuse les dates non ISO, catégories hors X/Y et champs inconnus', () => {
+  it('refuse les dates non ISO, groupes inconnus et champs inconnus', () => {
     const badDate = clone();
     badDate.date = '2026-1-5';
     expect(validateScenario(badDate).some((e) => e.includes('date'))).toBe(true);
     const badCategory = clone();
     (badCategory.lots[0] as unknown as { category: string }).category = 'Z';
-    expect(validateScenario(badCategory).some((e) => e.includes('X ou Y'))).toBe(true);
+    expect(validateScenario(badCategory).some((e) => e.includes('groupe sanguin valide'))).toBe(true);
     expect(validateScenario({ ...clone(), unknown: 1 }).some((e) => e.includes('Champ inconnu'))).toBe(true);
   });
 
@@ -38,11 +38,26 @@ describe('F2 — validation du contrat B2', () => {
 });
 
 describe('F2 — formulaire intégré', () => {
-  it('propose X/Y et une case liaison interdite', () => {
+  it('préserve les catégories X et Y dans les lots et demandes importés', () => {
+    const old = clone();
+    old.lots[0].category = old.demands[0].category = 'X';
+    old.lots[1].category = old.demands[1].category = 'Y';
+    render(<ProjectScenarioEditor onScenarioReady={async () => undefined} />);
+    fireEvent.click(screen.getByText('Importer ou modifier le JSON complet'));
+    fireEvent.change(screen.getByLabelText('Scénario JSON'), { target: { value: JSON.stringify(old) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Appliquer le JSON' }));
+    expect(screen.getAllByRole('combobox').map(el => (el as HTMLSelectElement).value))
+      .toEqual(['X', 'Y', 'X', 'Y']);
+    expect(screen.queryByText(/aucune demande compatible/)).toBeNull();
+  });
+
+  it('propose les groupes demandés et une case liaison interdite', () => {
     render(<ProjectScenarioEditor onScenarioReady={async () => undefined} />);
     const categories = screen.getAllByRole('combobox');
     expect(categories.length).toBeGreaterThan(0);
-    expect((categories[0] as HTMLSelectElement).value).toBe('X');
+    const lot = categories[0] as HTMLSelectElement;
+    expect(lot.value).toBe('O-');
+    expect(Array.from(lot.options, option => option.value)).toEqual(['O-', 'A+']);
     const checkbox = screen.getAllByRole('checkbox', { name: 'Interdite' })[0];
     fireEvent.click(checkbox);
     expect((checkbox as HTMLInputElement).checked).toBe(true);
