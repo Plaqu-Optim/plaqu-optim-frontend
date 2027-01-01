@@ -5,12 +5,12 @@ export const referenceScenario: ScenarioInput = {
   date: '2026-12-01',
   hospitals: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
   lots: [
-    { id: 'AX', hospitalId: 'A', category: 'X', quantity: 5, expiresOn: '2026-12-01' },
-    { id: 'BY', hospitalId: 'B', category: 'Y', quantity: 3, expiresOn: '2026-12-02' },
+    { id: 'AX', hospitalId: 'A', category: 'O-', quantity: 5, expiresOn: '2026-12-01' },
+    { id: 'BY', hospitalId: 'B', category: 'A+', quantity: 3, expiresOn: '2026-12-02' },
   ],
   demands: [
-    { hospitalId: 'B', category: 'X', quantity: 4 },
-    { hospitalId: 'C', category: 'Y', quantity: 3 },
+    { hospitalId: 'B', category: 'O-', quantity: 4 },
+    { hospitalId: 'C', category: 'A+', quantity: 3 },
   ],
   depot: 'O',
   distances: [

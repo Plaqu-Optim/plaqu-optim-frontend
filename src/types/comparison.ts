@@ -1,11 +1,12 @@
 import type { ResultIndicators } from './results';
+import type { Category } from './scenario';
 
 /** Proposition de vue B7/F7 : écarts = séparé moins combiné. */
 interface ComparisonOperation {
   transferId: string;
   type: 'pickup' | 'delivery';
   lotId: string;
-  category: 'X' | 'Y';
+  category: Category;
   quantity: number;
   loadAfter: number;
 }

@@ -1,5 +1,6 @@
 import { API_URL, getAuthHeaders, notifyUnauthorized } from './client';
 import type { ComparisonResponse } from '../types/comparison';
+import { isCategory } from '../types/scenario';
 
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -19,7 +20,7 @@ function visit(v: unknown): boolean {
   let collecting = false;
   for (const op of v.operations) {
     if (!object(op) || !identifier(op.transferId) || !identifier(op.lotId)) return false;
-    if (op.category !== 'X' && op.category !== 'Y') return false;
+    if (!isCategory(op.category)) return false;
     if (!finite(op.quantity) || !Number.isInteger(op.quantity) || op.quantity <= 0) return false;
     if (op.type === 'pickup') {
       collecting = true;
