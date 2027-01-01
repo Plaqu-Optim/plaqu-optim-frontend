@@ -126,7 +126,7 @@ export default function ScenarioPage({
       <section aria-labelledby="scenario-heading">
         <div className="panel-header">
           <h2 id="scenario-heading">Scénario</h2>
-          <span className="muted">API cible : <code>{API_URL}</code></span>
+          <span className="muted">API cible : <code>{API_URL || 'Proxy local Vite'}</code></span>
         </div>
 
         <ol className="stepper" aria-label="Étapes du parcours de test F6">

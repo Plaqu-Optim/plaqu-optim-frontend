@@ -21,7 +21,8 @@ describe('Intégration F5 / F6 / F9', () => {
     expect((screen.getByLabelText('Date du scénario') as HTMLInputElement).value).toBe('2026-12-03');
     fireEvent.click(screen.getByRole('button', { name: 'Valider et calculer' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, options] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/optimize');
     expect(JSON.parse(String(options.body)).date).toBe('2026-12-03');
     await waitFor(() => expect(screen.getByText('Ordre de visite (tournée retournée)')).toBeTruthy());
   });

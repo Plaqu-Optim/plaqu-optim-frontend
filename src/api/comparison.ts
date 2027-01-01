@@ -1,3 +1,4 @@
+import { API_URL } from './client';
 import type { ComparisonResponse } from '../types/comparison';
 
 const object = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -60,10 +61,9 @@ export function isComparisonResponse(value: unknown): value is ComparisonRespons
 }
 
 export async function compareScenario(scenario: unknown, signal?: AbortSignal): Promise<ComparisonResponse> {
-  const url = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'http://localhost:8000')).replace(/\/$/, '');
   let response: Response;
   try {
-    response = await fetch(`${url}/compare`, {
+    response = await fetch(`${API_URL}/compare`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(scenario), signal,
     });
   } catch (error) {
