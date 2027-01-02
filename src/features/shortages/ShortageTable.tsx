@@ -58,7 +58,9 @@ export function ShortageTable({
     return (
       <section aria-labelledby="shortages-heading" className="panel">
         <h3 id="shortages-heading">Besoins non couverts (F9)</h3>
-        <p>Aucun déficit restant signalé dans la réponse.</p>
+        <p>{ignoredEntriesCount > 0
+          ? 'Les déficits ne peuvent pas être déterminés à partir des entrées invalides.'
+          : 'Aucun déficit restant signalé dans la réponse.'}</p>
         {ignoredEntriesCount > 0 && (
           <p className="notice notice-warning" role="alert">
             {ignoredEntriesCount} entrée(s) invalide(s) dans <code>remainingShortages</code> ont été ignorées.
@@ -103,6 +105,10 @@ export function ShortageTable({
 
       <dl className="kpi-grid kpi-grid-compact">
         <div className="kpi-card">
+          <dt>Besoins concernés par un déficit initial ou restant</dt>
+          <dd>{summary.concernedCount}</dd>
+        </div>
+        <div className="kpi-card">
           <dt>Total initial</dt>
           <dd>{formatQuantity(summary.totalInitial)}</dd>
         </div>
@@ -122,6 +128,12 @@ export function ShortageTable({
           <dt>Couverts</dt>
           <dd>{summary.coveredCount}</dd>
         </div>
+        {summary.unknownCount > 0 && (
+          <div className="kpi-card"><dt>Couverture indéterminée</dt><dd>{summary.unknownCount}</dd></div>
+        )}
+        {summary.invalidCount > 0 && (
+          <div className="kpi-card"><dt>Données invalides</dt><dd>{summary.invalidCount}</dd></div>
+        )}
         <div className="kpi-card">
           <dt>Lignes avec diagnostic</dt>
           <dd>{summary.withDiagnosticCount} / {summary.totalRows}</dd>
@@ -131,7 +143,7 @@ export function ShortageTable({
       {!hasAnyEngineExplanation && (
         <p className="notice notice-info">
           Aucun diagnostic explicatif n’a été fourni par le moteur/backend dans cette réponse.
-          Les quantités livrées et restantes restent affichées ; aucune cause n’est inventée.
+          Les quantités disponibles restent affichées ; aucune cause n’est inventée.
         </p>
       )}
 
@@ -195,6 +207,9 @@ export function ShortageTable({
             <option value="all">Tous</option>
             <option value="unmet">Partiels / Non couverts / Indéterminés</option>
             <option value="covered">Couverts (restant = 0)</option>
+            <option value="partial">Partiellement couverts</option>
+            <option value="uncovered">Non couverts</option>
+            <option value="unknown">Couverture indéterminée</option>
             <option value="no_diagnostic">Sans diagnostic fourni</option>
           </select>
         </label>
@@ -220,7 +235,7 @@ export function ShortageTable({
                 <thead>
                   <tr>
                     <th scope="col">Catégorie</th>
-                    <th scope="col" className="num">Demande / déficit initial</th>
+                    <th scope="col" className="num">Déficit initial</th>
                     <th scope="col" className="num">Livré</th>
                     <th scope="col" className="num">Restant</th>
                     <th scope="col">Statut</th>
@@ -260,10 +275,9 @@ export function ShortageTable({
       )}
 
       <p className="footnote muted">
-        La colonne « Demande / déficit initial » affiche la valeur fournie par l’API
-        (<code>initialShortage</code>) ; à défaut, elle calcule provisoirement{' '}
-        <em>livré + restant</em> si les deux quantités sont renseignées. Cette interprétation
-        doit être confirmée par le contrat API.
+        Le déficit initial est le besoin restant après réservation locale, avant transferts.
+        « Livré » désigne les unités transférées vers ce besoin. Les besoins couverts localement
+        peuvent donc afficher zéro pour ces deux quantités.
         « — » indique une donnée absente ou invalide.
       </p>
     </section>

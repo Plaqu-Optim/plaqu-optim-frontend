@@ -86,6 +86,17 @@ export interface ShortageEntry {
   initialDemand?: number;
   reason?: string | null;
   diagnostics?: Array<string | ShortageDiagnosticEntry>;
+  status?: 'covered' | 'partial' | 'uncovered';
+}
+
+/** B2 : déficit après réservation locale, puis livraisons interhospitalières. */
+export interface ShortageDetail {
+  hospitalId: string;
+  category: string;
+  initialShortage: number;
+  delivered: number;
+  remaining: number;
+  status: 'covered' | 'partial' | 'uncovered';
 }
 
 export interface OptimizationResponse {
@@ -93,6 +104,7 @@ export interface OptimizationResponse {
   route?: unknown[];
   transfers?: TransferStep[];
   remainingShortages?: (ShortageEntry | { hospitalId: string; category: string; quantity: number })[];
+  shortageDetails?: ShortageDetail[] | null;
   expiredUnits?: unknown;
   costBreakdown?: CostBreakdown;
   runtimeMs?: number;

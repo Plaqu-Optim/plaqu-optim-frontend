@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 function isValidNonNegativeNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
 function normalizeNonEmptyText(value: unknown): string | undefined {
@@ -49,7 +49,7 @@ export function getCoverageStatus(
   remaining: number | undefined,
   delivered: number | undefined,
 ): CoverageStatus {
-  if (remaining === undefined) return 'invalid';
+  if (!isValidNonNegativeNumber(remaining)) return 'invalid';
   if (delivered !== undefined && !isValidNonNegativeNumber(delivered)) return 'invalid';
   if (remaining === 0) return 'covered';
   if (delivered === undefined) return 'unknown';
@@ -166,14 +166,26 @@ export function normalizeShortageRow(shortage: Shortage, rawIndex: number): Norm
   const hospital = normalizeTextWithFallback(shortage.hospital, '(Hôpital non précisé)');
   const category = normalizeTextWithFallback(shortage.category, '(Catégorie non précisée)');
   const remaining = isValidNonNegativeNumber(shortage.remaining) ? shortage.remaining : undefined;
-  const delivered = isValidNonNegativeNumber(shortage.delivered) ? shortage.delivered : undefined;
-  const initialShortage = resolveInitialShortage({
+  const explicitDelivered = isValidNonNegativeNumber(shortage.delivered) ? shortage.delivered : undefined;
+  const delivered = explicitDelivered ?? (
+    shortage.delivered == null && isValidNonNegativeNumber(shortage.initialShortage) &&
+    remaining !== undefined && shortage.initialShortage >= remaining
+      ? shortage.initialShortage - remaining : undefined
+  );
+  const invalidQuantity = (shortage.delivered != null && !isValidNonNegativeNumber(shortage.delivered)) ||
+    (shortage.initialShortage != null && !isValidNonNegativeNumber(shortage.initialShortage));
+  const inconsistent = isValidNonNegativeNumber(shortage.initialShortage) && remaining !== undefined &&
+    (shortage.initialShortage < remaining ||
+      (delivered !== undefined && shortage.initialShortage !== delivered + remaining));
+  const initialShortage = invalidQuantity || inconsistent ? undefined : resolveInitialShortage({
     initialShortage: shortage.initialShortage,
     initialDemand: shortage.initialDemand,
     delivered,
     remaining,
   });
-  const status = getCoverageStatus(remaining, delivered);
+  const computedStatus = getCoverageStatus(remaining, delivered);
+  const invalidStatus = shortage.status != null && shortage.status !== computedStatus;
+  const status = invalidQuantity || inconsistent || invalidStatus ? 'invalid' : computedStatus;
   const { explanations, hasCandidateRejection } = extractExplanations(shortage);
 
   return {
@@ -203,6 +215,7 @@ export function summarizeShortages(shortages: Shortage[]): ShortageSummary {
   const rows = shortages.map((item, idx) => normalizeShortageRow(item, idx));
   return {
     totalRows: rows.length,
+    concernedCount: rows.filter((r) => (r.initialShortage ?? r.remaining ?? 0) > 0).length,
     coveredCount: rows.filter((r) => r.status === 'covered').length,
     partialCount: rows.filter((r) => r.status === 'partial').length,
     uncoveredCount: rows.filter((r) => r.status === 'uncovered').length,
@@ -226,6 +239,9 @@ export function filterShortageRows(
       return row.status === 'partial' || row.status === 'uncovered' || row.status === 'unknown';
     }
     if (statusFilter === 'covered') return row.status === 'covered';
+    if (statusFilter === 'partial' || statusFilter === 'uncovered' || statusFilter === 'unknown') {
+      return row.status === statusFilter;
+    }
     if (statusFilter === 'no_diagnostic') return row.explanations.length === 0;
     return true;
   });
@@ -285,7 +301,9 @@ export function normalizeShortagesFromResponse(payload: unknown): {
   }
 
   const record = payload as Record<string, unknown>;
-  const raw = record.remainingShortages;
+  // Le nouveau contrat décrit toutes les demandes, y compris celles couvertes
+  // localement. Les anciennes exécutions ne contiennent que les restes.
+  const raw = Array.isArray(record.shortageDetails) ? record.shortageDetails : record.remainingShortages;
 
   if (raw === undefined || raw === null) {
     return { shortages: [], isPresent: false, ignoredCount: 0 };
@@ -312,6 +330,7 @@ export function normalizeShortagesFromResponse(payload: unknown): {
       delivered: item.delivered as number | undefined,
       initialShortage: item.initialShortage as number | undefined,
       initialDemand: item.initialDemand as number | undefined,
+      status: item.status as Shortage['status'],
       reason: typeof item.reason === 'string' ? item.reason : item.reason === null ? null : undefined,
       diagnostics: Array.isArray(item.diagnostics) ? item.diagnostics : undefined,
     });

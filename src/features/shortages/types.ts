@@ -10,7 +10,7 @@ export type Shortage = ShortageEntry;
 
 export type CoverageStatus = 'covered' | 'partial' | 'uncovered' | 'unknown' | 'invalid';
 
-export type ShortageFilterStatus = 'all' | 'unmet' | 'covered' | 'no_diagnostic';
+export type ShortageFilterStatus = 'all' | 'unmet' | 'covered' | 'partial' | 'uncovered' | 'unknown' | 'no_diagnostic';
 
 export interface NormalizedShortageRow {
   hospital: string;
@@ -35,6 +35,7 @@ export interface HospitalShortageGroup {
 
 export interface ShortageSummary {
   totalRows: number;
+  concernedCount: number;
   coveredCount: number;
   partialCount: number;
   uncoveredCount: number;
