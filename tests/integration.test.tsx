@@ -30,8 +30,8 @@ describe('Intégration F5 / F6 / F9', () => {
         return new Response(JSON.stringify({ id: 'u1', email: 'test@hopital.fr', created_at: '2027-01-01T00:00:00Z' }), { status: 200 });
       }
       return new Response(JSON.stringify({
-        route: ['O', 'A', 'O'], remainingShortages: [],
-      }), { status: 200 });
+        id: 'run-1', result: { route: ['O', 'A', 'O'], remainingShortages: [] },
+      }), { status: 201 });
     });
     vi.stubGlobal('fetch', fetchMock);
     render(<App />);
@@ -43,8 +43,11 @@ describe('Intégration F5 / F6 / F9', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Valider et calculer' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     const [url, options] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
-    expect(url).toBe('/optimize');
-    expect(JSON.parse(String(options.body)).date).toBe('2026-12-03');
+    expect(url).toBe('/runs');
+    const payload = JSON.parse(String(options.body));
+    expect(payload.scenario.date).toBe('2026-12-03');
+    expect(payload.scenario.searchParameters).toBeUndefined();
+    expect(payload.parameters.maxIterations).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByText('Ordre de visite (tournée retournée)')).toBeTruthy());
   });
 

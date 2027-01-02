@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { API_URL, ApiError, getHealth, optimizeScenario, submitOptimization } from '../api/client';
+import { API_URL, ApiError, getHealth } from '../api/client';
+import { createRun } from '../api/runs';
 import type { OptimizationResponse, ScenarioRequest } from '../types/optimization';
 import type { ScenarioInput } from '../types/scenario';
 import ProjectScenarioEditor from '../features/workflow/ProjectScenarioEditor';
@@ -64,8 +65,14 @@ export default function ScenarioPage({
   }
 
   async function submitProjectScenario(scenario: ScenarioInput) {
-    const result = await optimizeScenario(scenario);
-    onOptimizationSuccess?.(result);
+    if (submitLockRef.current) return;
+    submitLockRef.current = true;
+    try {
+      const run = await createRun(scenario);
+      onOptimizationSuccess?.(run.result as OptimizationResponse);
+    } finally {
+      submitLockRef.current = false;
+    }
   }
 
   async function handleCheckHealth() {
@@ -97,9 +104,9 @@ export default function ScenarioPage({
     setIsSubmitting(true);
 
     try {
-      const result = await submitOptimization(validation.scenario);
+      const run = await createRun(validation.scenario);
       setLastSuccessNote('Calcul reçu depuis le backend. Consultez l’onglet Résultats.');
-      onOptimizationSuccess?.(result);
+      onOptimizationSuccess?.(run.result as OptimizationResponse);
     } catch (err) {
       // Les valeurs saisies dans scenarioText sont volontairement conservées en cas d'erreur.
       if (err instanceof ApiError) {
@@ -161,7 +168,7 @@ export default function ScenarioPage({
           ) : (
             <div>
               <label htmlFor="raw-scenario-json" className="field-label">
-                Scénario JSON envoyé à <code>POST {API_URL}/optimize</code> ou à <code>/compare</code>
+                Scénario JSON envoyé à <code>POST {API_URL}/runs</code> ou à <code>/compare</code>
               </label>
               <textarea
                 id="raw-scenario-json"
